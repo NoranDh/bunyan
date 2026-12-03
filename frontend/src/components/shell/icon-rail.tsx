@@ -30,9 +30,9 @@ const topLinks: RailLink[] = [
 
 const projectPages: RailLink[] = [
   { label: "Dashboard", href: "#", icon: LayoutDashboard },
-  { label: "To-do list", href: "#", icon: List },
-  { label: "Procurement", href: "#", icon: Package },
-  { label: "Schedule", href: "#", icon: Calendar },
+  { label: "To-do list", href: "/todo", icon: List },
+  { label: "Procurement", href: "/procurement", icon: Package },
+  { label: "Schedule", href: "/schedule", icon: Calendar },
 ];
 
 const railButton =
