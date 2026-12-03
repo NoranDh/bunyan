@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 
 const statusBadge: Record<ProjectStatus, { label: string; className: string }> = {
   "collecting-info": { label: "Collecting info", className: "bg-warning-bg text-warning" },
-  active: { label: "Active", className: "bg-teal-50 text-teal-700" },
-  done: { label: "Done", className: "bg-success-bg text-[#2F6146]" },
+  active: { label: "Active", className: "bg-teal-50 text-teal-700 dark:bg-teal-900 dark:text-[#c2d3d4]" },
+  done: { label: "Done", className: "bg-success-bg text-[#2F6146] dark:text-success" },
 };
 
 export function ProjectsCard() {
@@ -35,7 +35,7 @@ export function ProjectsCard() {
             </Avatar>
             <div className="min-w-0">
               <Link
-                href="#"
+                href={project.status === "collecting-info" ? "/projects/new" : "/dashboard"}
                 className="text-[14px] font-semibold text-foreground no-underline hover:text-foreground"
               >
                 {project.name}
@@ -53,7 +53,7 @@ export function ProjectsCard() {
                   "**:data-[slot=progress-track]:h-[5px] **:data-[slot=progress-track]:flex-1 **:data-[slot=progress-track]:bg-track-v1",
                   "**:data-[slot=progress-indicator]:rounded-full",
                   project.status === "done"
-                    ? "**:data-[slot=progress-indicator]:bg-teal-700"
+                    ? "**:data-[slot=progress-indicator]:bg-teal-700 dark:**:data-[slot=progress-indicator]:bg-[#87a3a6]"
                     : "**:data-[slot=progress-indicator]:bg-teal-500"
                 )}
               >

@@ -12,9 +12,9 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
 export const fieldSurface =
-  "rounded-[14px] border-[1.5px] border-white/70 bg-white/92";
+  "rounded-[14px] border-[1.5px] border-white/70 bg-white/92 dark:border-white/12 dark:bg-[rgba(32,38,42,0.92)]";
 export const fieldNeeded =
-  "border-dashed border-warning-border bg-[rgba(250,243,227,0.75)]";
+  "border-dashed border-warning-border bg-[rgba(250,243,227,0.75)] dark:border-[#8f6210] dark:bg-[rgba(42,33,18,0.75)]";
 
 export function SectionHeading({
   id,
@@ -136,9 +136,10 @@ export function UnitField({
 }
 
 export const segmentItem =
-  "h-[38px] min-w-0 rounded-full px-3.5 text-[13px] leading-[normal] font-medium text-teal-800 normal-nums hover:bg-teal-50 hover:text-teal-800 aria-pressed:bg-teal-800 aria-pressed:font-semibold aria-pressed:text-white aria-pressed:hover:bg-teal-800 aria-pressed:hover:text-white";
+  "h-[38px] min-w-0 rounded-full px-3.5 text-[13px] leading-[normal] font-medium text-teal-800 normal-nums hover:bg-teal-50 hover:text-teal-800 aria-pressed:bg-teal-800 aria-pressed:font-semibold aria-pressed:text-white aria-pressed:hover:bg-teal-800 aria-pressed:hover:text-white dark:text-[#f5f5f2] dark:hover:bg-[#2a3134] dark:hover:text-[#f5f5f2] dark:aria-pressed:bg-[#87a3a6] dark:aria-pressed:text-[#080a0b] dark:aria-pressed:hover:bg-[#87a3a6] dark:aria-pressed:hover:text-[#080a0b]";
 
-export const segmentGroup = "rounded-full border-[1.5px] border-white/70 bg-white/92 p-[3px]";
+export const segmentGroup =
+  "rounded-full border-[1.5px] border-white/70 bg-white/92 p-[3px] dark:border-white/12 dark:bg-[rgba(32,38,42,0.92)]";
 
 export function SegmentedControl({
   labelId,
@@ -196,7 +197,7 @@ export function SwitchCard({
         aria-label={label}
         checked={checked}
         onCheckedChange={onCheckedChange}
-        className="border-0 px-[3px] data-checked:bg-teal-800 data-unchecked:bg-[rgba(8,10,11,0.16)] data-[size=default]:h-7 data-[size=default]:w-12 **:data-[slot=switch-thumb]:size-[22px]! **:data-[slot=switch-thumb]:bg-white! **:data-[slot=switch-thumb]:shadow-[0_1px_3px_rgba(8,10,11,0.2)]! **:data-[slot=switch-thumb]:data-checked:translate-x-5!"
+        className="border-0 px-[3px] data-checked:bg-teal-800 data-unchecked:bg-[rgba(8,10,11,0.16)] dark:data-checked:bg-[#87a3a6] dark:data-unchecked:bg-white/16 data-[size=default]:h-7 data-[size=default]:w-12 **:data-[slot=switch-thumb]:size-[22px]! **:data-[slot=switch-thumb]:bg-white! **:data-[slot=switch-thumb]:shadow-[0_1px_3px_rgba(8,10,11,0.2)]! **:data-[slot=switch-thumb]:data-checked:translate-x-5!"
       />
     </div>
   );

@@ -9,6 +9,7 @@ import { Fragment, useState } from 'react';
 import Link from 'next/link';
 import { sx } from './sx';
 import { ROUTES } from './routes';
+import { useTheme } from '@/lib/theme';
 import { LOGO_SRC } from './assets';
 
 const INITIAL_STATE = { dark: false };
@@ -114,7 +115,11 @@ function renderVals(state, setState) {
 export default function ProcurementPage({ fontClass = '' }) {
   const [state, setRaw] = useState(INITIAL_STATE);
   const setState = (patch) => setRaw((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
-  const v = renderVals(state, setState);
+  // Dark mode is the app-wide theme, shared with every other page.
+  const [dark, setDark] = useTheme();
+  const v = renderVals({ ...state, dark }, (patch) =>
+    patch && typeof patch === 'object' && 'dark' in patch ? setDark(patch.dark) : setState(patch)
+  );
   return (
     <>
       <div className={`bn-root ${v.themeClass} ${fontClass} min-h-[1560px] box-border p-[16px] flex flex-wrap gap-[24px] bg-[#f5f5f2] [background-image:radial-gradient(900px_640px_at_88%_780px,_rgba(242,226,210,0.55),_rgba(242,226,210,0)_70%),_linear-gradient(180deg,_#172a2c_0px,_#2b4a4e_200px,_#5f8689_380px,_#b3c9ca_560px,_#e6eeed_760px,_#f5f5f2_1000px)] text-[#14262A] [font-family:var(--bn-font-plex),_system-ui,_sans-serif] text-[13px] leading-[1.45] [font-variant-numeric:tabular-nums] bn-color-14262a`}>
@@ -154,7 +159,7 @@ export default function ProcurementPage({ fontClass = '' }) {
                 <path d="M3 10h18M8 3v4M16 3v4" />
               </svg>
             </Link>
-            <a className="w-[44px] h-[44px] rounded-[50%] bg-[#dce7e8] flex items-center justify-center text-[#1D3336] bn-color-1d3336 bn-background-dce7e8" href="#" aria-label="Chat">
+            <a className="w-[44px] h-[44px] rounded-[50%] bg-[#dce7e8] flex items-center justify-center text-[#1D3336] bn-color-1d3336 bn-background-dce7e8" href={ROUTES.chat} aria-label="Chat">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
                 <path d="M4 5h16v11H9l-5 4z" />
               </svg>

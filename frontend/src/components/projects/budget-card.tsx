@@ -15,7 +15,7 @@ function SegmentedBar({ share }: { share: number }) {
           key={index}
           className={cn(
             "h-4 w-1 rounded-[2px]",
-            index < filled ? "bg-teal-700" : "bg-[#D7DEDF]"
+            index < filled ? "bg-teal-700 dark:bg-[#87a3a6]" : "bg-[#D7DEDF] dark:bg-[#2a3134]"
           )}
         />
       ))}

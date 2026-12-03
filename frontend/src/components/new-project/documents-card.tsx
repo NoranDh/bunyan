@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
 import { SectionHeading } from "./form-controls";
 
 const importanceChip: Record<DocumentImportance, { label: string; className: string }> = {
-  required: { label: "Required", className: "bg-teal-800 text-white" },
-  important: { label: "Important", className: "bg-[rgba(29,51,54,0.12)] text-teal-800" },
-  helpful: { label: "Helpful", className: "bg-[rgba(8,10,11,0.06)] text-ink-muted" },
+  required: { label: "Required", className: "bg-teal-800 text-white dark:bg-[#87a3a6] dark:text-[#080a0b]" },
+  important: { label: "Important", className: "bg-[rgba(29,51,54,0.12)] text-teal-800 dark:bg-white/10 dark:text-[#f5f5f2]" },
+  helpful: { label: "Helpful", className: "bg-[rgba(8,10,11,0.06)] text-ink-muted dark:bg-white/6" },
 };
 
 type DocumentsCardProps = {
@@ -72,8 +72,8 @@ function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
         onFiles(Array.from(event.dataTransfer.files));
       }}
       className={cn(
-        "flex items-center gap-4 rounded-[18px] border-[1.5px] border-dashed border-[#8a9ea0] bg-[rgba(220,231,232,0.35)] px-5 py-[18px] transition-colors",
-        dragging && "border-teal-500 bg-[rgba(220,231,232,0.6)]"
+        "flex items-center gap-4 rounded-[18px] border-[1.5px] border-dashed border-[#8a9ea0] bg-[rgba(220,231,232,0.35)] px-5 dark:border-[#3a4245] dark:bg-white/4 py-[18px] transition-colors",
+        dragging && "border-teal-500 bg-[rgba(220,231,232,0.6)] dark:border-[#87a3a6] dark:bg-white/8"
       )}
     >
       <span className="grid size-11 flex-none place-items-center rounded-full bg-[linear-gradient(160deg,#698f93,#284346)] text-white">
@@ -87,7 +87,7 @@ function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
       </div>
       <Button
         onClick={() => inputRef.current?.click()}
-        className="h-auto min-h-11 rounded-full border-0 bg-teal-800 px-5 text-[13px] leading-[normal] font-semibold normal-nums text-white hover:bg-teal-900"
+        className="h-auto min-h-11 rounded-full border-0 bg-teal-800 px-5 text-[13px] leading-[normal] font-semibold normal-nums text-white hover:bg-teal-900 dark:bg-[#87a3a6] dark:text-[#080a0b] dark:hover:bg-[#9bb4b7]"
       >
         Browse files
       </Button>
@@ -126,11 +126,11 @@ function DocumentRow({
           <Check aria-hidden className="size-[18px]" strokeWidth={2.2} />
         </span>
       ) : state.status === "processing" ? (
-        <span className="grid size-10 flex-none place-items-center rounded-[12px] bg-teal-50 text-teal-700">
+        <span className="grid size-10 flex-none place-items-center rounded-[12px] bg-teal-50 text-teal-700 dark:bg-teal-900 dark:text-[#c2d3d4]">
           <File aria-hidden className="size-[17px]" strokeWidth={1.8} />
         </span>
       ) : (
-        <span className="grid size-10 flex-none place-items-center rounded-[12px] border-[1.5px] border-dashed border-teal-100 text-teal-300">
+        <span className="grid size-10 flex-none place-items-center rounded-[12px] border-[1.5px] border-dashed border-teal-100 text-teal-300 dark:border-[#3a4245] dark:text-[#8a9093]">
           <File aria-hidden className="size-[17px]" strokeWidth={1.8} />
         </span>
       )}
@@ -162,7 +162,7 @@ function DocumentRow({
                 ) : null}
                 <Link
                   href="#"
-                  className="font-semibold text-[#375a5e] underline hover:text-teal-900"
+                  className="font-semibold text-[#375a5e] underline hover:text-teal-900 dark:text-[#a7babb] dark:hover:text-[#f5f5f2]"
                 >
                   Review
                 </Link>
@@ -198,7 +198,7 @@ function DocumentRow({
             size="icon"
             aria-label={`Remove ${state.fileName}`}
             onClick={onRemove}
-            className="-my-1.5 -mr-2.5 -ml-1 size-11 flex-none rounded-full border-0 text-ink-muted hover:bg-black/5 hover:text-ink"
+            className="-my-1.5 -mr-2.5 -ml-1 size-11 flex-none rounded-full border-0 text-ink-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/8"
           >
             <X aria-hidden className="size-4" strokeWidth={2} />
           </Button>
@@ -211,7 +211,7 @@ function DocumentRow({
             variant="outline"
             aria-label={`Upload ${doc.name.toLowerCase()}`}
             onClick={() => inputRef.current?.click()}
-            className="h-auto min-h-11 gap-1.5 rounded-full border-[1.5px] border-outline bg-white px-4 text-[13px] leading-[normal] font-semibold whitespace-nowrap text-teal-800 normal-nums hover:bg-white/80 hover:text-teal-800"
+            className="h-auto min-h-11 gap-1.5 rounded-full border-[1.5px] border-outline bg-white px-4 text-[13px] leading-[normal] font-semibold whitespace-nowrap text-teal-800 normal-nums hover:bg-white/80 hover:text-teal-800 dark:bg-[#20262a] dark:text-[#f5f5f2] dark:hover:bg-[#2a3134] dark:hover:text-[#f5f5f2]"
           >
             <ArrowUpFromLine aria-hidden className="size-[15px]" strokeWidth={2} />
             Upload

@@ -26,8 +26,8 @@ type Message =
   | { id: number; role: "assistant"; status: "error"; error: string };
 
 const severityChip: Record<MissingInfoSeverity, { label: string; className: string }> = {
-  blocker: { label: "Required", className: "bg-teal-800 text-white" },
-  high: { label: "Important", className: "bg-[rgba(29,51,54,0.12)] text-teal-800" },
+  blocker: { label: "Required", className: "bg-teal-800 text-white dark:bg-[#87a3a6] dark:text-[#080a0b]" },
+  high: { label: "Important", className: "bg-[rgba(29,51,54,0.12)] text-teal-800 dark:bg-white/10 dark:text-[#f5f5f2]" },
   medium: { label: "Helpful", className: "bg-[rgba(8,10,11,0.06)] text-ink-muted" },
 };
 
@@ -115,7 +115,7 @@ export function ChatScreen({ firstName }: { firstName: string }) {
         <div className="flex w-full max-w-[760px] flex-col items-center gap-[22px]">
           <div className="flex items-center gap-3">
             <AssistantAvatar />
-            <p className="font-display text-[24px] leading-[1.3] font-medium text-[#172A2C]">
+            <p className="font-display text-[24px] leading-[1.3] font-medium text-[#172A2C] dark:text-[#f5f5f2]">
               Hi {firstName}. What are we building?
             </p>
           </div>
@@ -143,7 +143,7 @@ export function ChatScreen({ firstName }: { firstName: string }) {
           {file || fileError ? (
             <div className="flex items-center gap-2 px-2 text-[13px]">
               {file ? (
-                <Badge className="h-auto gap-1.5 rounded-full border-0 bg-white/80 py-1 pr-1 pl-3 text-[13px] font-medium text-ink">
+                <Badge className="h-auto gap-1.5 rounded-full border-0 bg-white/80 py-1 pr-1 pl-3 text-[13px] font-medium text-ink dark:bg-[#20262a]">
                   <FileText aria-hidden className="size-3.5" strokeWidth={1.8} />
                   {file.name} · {formatFileSize(file.size)}
                   <Button
@@ -151,7 +151,7 @@ export function ChatScreen({ firstName }: { firstName: string }) {
                     size="icon"
                     aria-label={`Remove ${file.name}`}
                     onClick={() => setFile(null)}
-                    className="size-6 rounded-full border-0 text-ink-muted hover:bg-black/5"
+                    className="size-6 rounded-full border-0 text-ink-muted hover:bg-black/5 dark:hover:bg-white/8"
                   >
                     <X aria-hidden className="size-3.5" />
                   </Button>
@@ -167,7 +167,7 @@ export function ChatScreen({ firstName }: { firstName: string }) {
               void send();
             }}
           >
-            <InputGroup className="h-[58px] gap-2.5 rounded-full border border-white/90 bg-white/80 py-1.5 pr-1.5 pl-2 shadow-[0_4px_16px_rgba(23,42,44,0.06)] has-disabled:bg-white/80 has-disabled:opacity-100 has-[>[data-align=inline-end]]:[&>input]:pr-0.5 has-[>[data-align=inline-start]]:[&>input]:pl-0.5">
+            <InputGroup className="h-[58px] gap-2.5 rounded-full border border-white/90 bg-white/80 py-1.5 pr-1.5 pl-2 shadow-[0_4px_16px_rgba(23,42,44,0.06)] has-disabled:bg-white/80 dark:border-white/12 dark:bg-[rgba(32,38,42,0.92)] dark:shadow-[0_4px_16px_rgba(0,0,0,0.3)] dark:has-disabled:bg-[rgba(32,38,42,0.92)] has-disabled:opacity-100 has-[>[data-align=inline-end]]:[&>input]:pr-0.5 has-[>[data-align=inline-start]]:[&>input]:pl-0.5">
               <InputGroupAddon className="p-0 has-[>button]:ml-0">
                 <Button
                   type="button"
@@ -175,7 +175,7 @@ export function ChatScreen({ firstName }: { firstName: string }) {
                   size="icon"
                   aria-label="Attach a file"
                   onClick={() => fileInputRef.current?.click()}
-                  className="size-10 rounded-full border-0 text-muted-foreground hover:bg-black/5 hover:text-ink"
+                  className="size-10 rounded-full border-0 text-muted-foreground hover:bg-black/5 hover:text-ink dark:hover:bg-white/8"
                 >
                   <Paperclip aria-hidden className="size-[19px]" strokeWidth={1.8} />
                 </Button>
@@ -185,7 +185,7 @@ export function ChatScreen({ firstName }: { firstName: string }) {
                 placeholder="Reply, or drop in drawings and photos…"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                className="h-auto px-0.5 py-px text-[15px] leading-[normal] text-[#080A0B] placeholder:text-[#757575] md:text-[15px]"
+                className="h-auto px-0.5 py-px text-[15px] leading-[normal] text-[#080A0B] placeholder:text-[#757575] md:text-[15px] dark:bg-transparent dark:text-[#f5f5f2] dark:placeholder:text-[#8a9093]"
               />
               <InputGroupAddon align="inline-end" className="p-0 has-[>button]:mr-0">
                 <Button
@@ -193,7 +193,7 @@ export function ChatScreen({ firstName }: { firstName: string }) {
                   size="icon"
                   aria-label="Send"
                   disabled={pending || (!draft.trim() && !file)}
-                  className="size-11 rounded-full border-0 bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-100"
+                  className="size-11 rounded-full border-0 bg-teal-700 text-white hover:bg-teal-800 disabled:opacity-100 dark:bg-[#87a3a6] dark:text-[#080a0b] dark:hover:bg-[#9bb4b7]"
                 >
                   <ArrowRight aria-hidden className="size-[18px]" strokeWidth={2} />
                 </Button>
@@ -237,7 +237,7 @@ function UserMessage({ text, fileName }: { text: string; fileName?: string }) {
   return (
     <div className="flex flex-col items-end gap-1.5">
       {text ? (
-        <p className="max-w-[80%] rounded-[20px] rounded-br-md bg-teal-800 px-4 py-2.5 text-[15px] whitespace-pre-wrap text-white">
+        <p className="max-w-[80%] rounded-[20px] rounded-br-md bg-teal-800 px-4 dark:bg-[#2b4a4e] py-2.5 text-[15px] whitespace-pre-wrap text-white">
           {text}
         </p>
       ) : null}
@@ -275,7 +275,7 @@ function IntakeReply({ result }: { result: IntakeResult }) {
   const estimate = result.estimate;
 
   return (
-    <div className="flex flex-col gap-3.5 rounded-[18px] border border-white/65 bg-white/60 p-4 text-[14px] text-ink shadow-[0_4px_16px_rgba(23,42,44,0.06)]">
+    <div className="flex flex-col gap-3.5 rounded-[18px] border border-white/65 bg-white/60 p-4 text-[14px] text-ink shadow-[0_4px_16px_rgba(23,42,44,0.06)] dark:border-white/9 dark:bg-transparent dark:bg-[linear-gradient(155deg,rgba(40,48,52,0.72),rgba(23,27,29,0.52))] dark:shadow-[0_18px_40px_rgba(0,0,0,0.38)]">
       {extracted.length ? (
         <div className="flex flex-col gap-2">
           <p className="font-semibold">Here’s what I picked up</p>

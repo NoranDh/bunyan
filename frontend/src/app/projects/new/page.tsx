@@ -5,7 +5,7 @@ import { newProject } from "@/lib/data";
 
 export default function NewProjectPage() {
   return (
-    <ProjectShell current="new-project" projectName={newProject.name} projectPagesDisabled>
+    <ProjectShell current="new-project" projectName={newProject.name}>
       <PageTitle
         title={`Set up ${newProject.name}.`}
         subtitle="Add the house details and documents. Bunyan builds the estimate, materials and schedule from them."
