@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { ArrowUpFromLine, Check, File, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -122,12 +121,12 @@ function DocumentRow({
   return (
     <div id={`doc-${doc.id}`} className="flex items-center gap-3.5 border-t border-divider py-3">
       {state.status === "uploaded" ? (
-        <span className="grid size-10 flex-none place-items-center rounded-[12px] bg-success-bg text-success">
-          <Check aria-hidden className="size-[18px]" strokeWidth={2.2} />
+        <span className="grid size-10 flex-none place-items-center rounded-[12px] bg-success-bg text-success animate-in fade-in zoom-in-50 duration-300">
+          <Check aria-hidden className="size-[18px] animate-in zoom-in-0 spin-in-[-45deg] delay-100 duration-300 fill-mode-both" strokeWidth={2.2} />
         </span>
       ) : state.status === "processing" ? (
-        <span className="grid size-10 flex-none place-items-center rounded-[12px] bg-teal-50 text-teal-700 dark:bg-teal-900 dark:text-[#c2d3d4]">
-          <File aria-hidden className="size-[17px]" strokeWidth={1.8} />
+        <span className="grid size-10 flex-none place-items-center rounded-[12px] bg-success-bg text-success">
+          <ArrowUpFromLine aria-hidden className="size-[17px] animate-pulse" strokeWidth={2} />
         </span>
       ) : (
         <span className="grid size-10 flex-none place-items-center rounded-[12px] border-[1.5px] border-dashed border-teal-100 text-teal-300 dark:border-[#3a4245] dark:text-[#8a9093]">
@@ -139,14 +138,14 @@ function DocumentRow({
         <div className="flex min-w-0 grow flex-col gap-1.5">
           <span className="flex justify-between text-[14px] font-semibold text-ink">
             {doc.name}
-            <span className="text-[12px] font-normal text-ink-muted">
-              {state.fileName} · {state.progress}%
+            <span className="truncate pl-3 text-[12px] font-normal text-ink-muted">
+              Uploading {state.fileName} · {state.progress}%
             </span>
           </span>
           <Progress
             value={state.progress}
-            aria-label={`Reading ${doc.name}`}
-            className="**:data-[slot=progress-indicator]:rounded-full **:data-[slot=progress-indicator]:bg-teal-500 **:data-[slot=progress-track]:h-[5px] **:data-[slot=progress-track]:bg-track"
+            aria-label={`Uploading ${doc.name}`}
+            className="**:data-[slot=progress-indicator]:rounded-full **:data-[slot=progress-indicator]:bg-success **:data-[slot=progress-indicator]:transition-none **:data-[slot=progress-track]:h-[6px] **:data-[slot=progress-track]:bg-track"
           />
         </div>
       ) : (
@@ -160,12 +159,17 @@ function DocumentRow({
                     ✦ {state.aiNote}
                   </Badge>
                 ) : null}
-                <Link
-                  href="#"
-                  className="font-semibold text-[#375a5e] underline hover:text-teal-900 dark:text-[#a7babb] dark:hover:text-[#f5f5f2]"
-                >
-                  Review
-                </Link>
+                {state.url ? (
+                  <a
+                    href={state.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`View ${state.fileName} in a new tab`}
+                    className="font-semibold text-[#375a5e] underline hover:text-teal-900 dark:text-[#a7babb] dark:hover:text-[#f5f5f2]"
+                  >
+                    View
+                  </a>
+                ) : null}
               </span>
             </>
           ) : (
@@ -203,6 +207,18 @@ function DocumentRow({
             <X aria-hidden className="size-4" strokeWidth={2} />
           </Button>
         </>
+      ) : null}
+
+      {state.status === "processing" ? (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`Cancel uploading ${state.fileName}`}
+          onClick={onRemove}
+          className="-my-1.5 -mr-2.5 -ml-1 size-11 flex-none rounded-full border-0 text-ink-muted hover:bg-black/5 hover:text-ink dark:hover:bg-white/8"
+        >
+          <X aria-hidden className="size-4" strokeWidth={2} />
+        </Button>
       ) : null}
 
       {state.status === "missing" ? (

@@ -11,10 +11,12 @@ import { sx } from './sx';
 import { ROUTES } from './routes';
 import { useTheme } from '@/lib/theme';
 import { LOGO_SRC } from './assets';
+import { Chip, matches, MenuSelect, NoMatches, ProjectSwitcher } from './controls';
 
 const INITIAL_STATE = { dark: false,
       open: { 'Structure': true, 'MEP': true, 'Finishes': true },
-      sel: 'Wet-area waterproofing' };
+      sel: 'Wet-area waterproofing',
+      filter: 'All', trade: 'All', q: '' };
 
 // `live` (optional) is the open project from the backend, mapped in lib/bunyan-live.ts.
 // Without it the page shows the design's sample data.
@@ -86,10 +88,10 @@ function renderVals(state, setState, live) {
         chev: open ? 'transform: rotate(90deg)' : '',
         shareBar: 'display: block; height: 100%; width: ' + Math.min(100, share * 3) + '%; background: #5F676A',
         toggle: () => setState({ open: { ...state.open, [name]: !open } }),
-        tasks: tasks.map(([tn, trade, deps, mats, tag, desc, decision]) => {
+        tasks: tasks.map(([tn, trade, deps, mats, tag, desc, decision, wp]) => {
           const sel = tn === state.sel;
           const t = {
-            name: tn, trade, deps, mats, tag: tagText(tag), tagStyle: tagStyle(tag), desc, decision: !!decision, sel, phase: name,
+            name: tn, trade, deps, mats, matsHref: wp && mats ? `${ROUTES.procurement}?wp=${encodeURIComponent(wp)}` : ROUTES.procurement, tag: tagText(tag), rawTag: tag, tagStyle: tagStyle(tag), desc, decision: !!decision, sel, phase: name,
             ok: true,
             rowStyle: 'padding: 11px 18px; border-top: 1px solid #e6eeee; ' + (sel ? 'background: #f0f5f5; box-shadow: inset 3px 0 0 #1D3336' : 'background: #FFFFFF'),
             pick: () => setState({ sel: tn })
@@ -100,6 +102,37 @@ function renderVals(state, setState, live) {
       };
     });
     const s = selected || (live ? phases.find((p) => p.tasks.length).tasks[0] : phases[4].tasks[0]);
+    // Chips (All / Edited / Added by office), the Trade menu and the search box narrow the list.
+    // While filtering, every phase with a match is shown open.
+    const allTasks = phases.flatMap((p) => p.tasks);
+    const tagFor = { Edited: ED, 'Added by office': OF };
+    const keep = (t) => (state.filter === 'All' || t.rawTag === tagFor[state.filter])
+      && (state.trade === 'All' || t.trade === state.trade)
+      && matches(state.q, t.name, t.trade, t.deps, t.desc, t.phase);
+    const filtering = state.filter !== 'All' || state.trade !== 'All' || !!state.q.trim();
+    const shownPhases = phases.map((p) => {
+      const tasks = p.tasks.filter(keep);
+      const open = filtering || p.open;
+      return { ...p, tasks, count: tasks.length, open, chev: open ? 'transform: rotate(90deg)' : '' };
+    }).filter((p) => p.tasks.length);
+    const editedCount = allTasks.filter((t) => t.rawTag === ED).length;
+    const officeCount = allTasks.filter((t) => t.rawTag === OF).length;
+    const filters = [
+      { label: 'All', on: state.filter === 'All' },
+      { label: 'Edited', count: editedCount, on: state.filter === 'Edited' },
+      { label: 'Added by office', count: officeCount, on: state.filter === 'Added by office' }
+    ].map((c) => ({ ...c, pick: () => setState({ filter: c.label }) }));
+    const tradeNames = [...new Set(allTasks.map((t) => t.trade))];
+    const trades = [{ value: 'All', label: 'All' }, ...tradeNames.map((n) => ({ value: n, label: n, count: allTasks.filter((t) => t.trade === n).length }))];
+    const search = {
+      q: state.q,
+      setQ: (e) => setState({ q: e.target.value }),
+      trade: state.trade,
+      setTrade: (trade) => setState({ trade }),
+      filtering,
+      shown: shownPhases.reduce((n, p) => n + p.count, 0),
+      reset: () => setState({ filter: 'All', trade: 'All', q: '' })
+    };
     const why = live ? [
       { who: 'Engineer', text: live.brief },
       { who: '✦ Assistant', text: s.decision
@@ -138,14 +171,14 @@ function renderVals(state, setState, live) {
       projectLine: live ? live.projectLine : 'Al-Narjis Villa · Client · A. Al-Harbi',
       sourceLabel: live ? live.sourceLabel : 'AI-written · last generated 2 hours ago',
       count: live ? live.count : 38,
-      editedCount: live ? 0 : 4,
-      officeCount: live ? 0 : 3
+      editedCount,
+      officeCount
     };
-    return { ...theme, ...info, phases, sel, shareSegs };
+    return { ...theme, ...info, phases: shownPhases, sel, shareSegs, filters, trades, search };
   }
 
-export default function TodoPage({ fontClass = '', live = null }) {
-  const [state, setRaw] = useState(INITIAL_STATE);
+export default function TodoPage({ fontClass = '', live = null, projects = [], currentId = null, initialQuery = '' }) {
+  const [state, setRaw] = useState(() => ({ ...INITIAL_STATE, q: initialQuery }));
   const setState = (patch) => setRaw((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
   // Dark mode is the app-wide theme, shared with every other page.
   const [dark, setDark] = useTheme();
@@ -220,14 +253,9 @@ export default function TodoPage({ fontClass = '', live = null }) {
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-4-4" />
               </svg>
-              <input className="[border:none] [outline:none] bg-[transparent] [font:inherit] w-[100%]" placeholder="Search tasks, trades…" aria-label="Search tasks" />
+              <input className="[border:none] [outline:none] bg-[transparent] [font:inherit] w-[100%]" type="search" placeholder="Search tasks, trades…" aria-label="Search tasks" value={v.search.q} onChange={v.search.setQ} />
             </label>
-            <button className="flex items-center gap-[8px] p-[10px_16px] [border:1.5px_solid_rgba(255,255,255,0.7)] rounded-[999px] bg-[rgba(255,255,255,0.92)] [font:inherit] [color:inherit] cursor-pointer min-h-[44px] bn-background-ffffffeb" type="button">
-              {v.projectName}{' '}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M7 10l5 5 5-5" />
-              </svg>
-            </button>
+            <ProjectSwitcher name={v.projectName} projects={projects} currentId={currentId} page={ROUTES.todo} className="flex items-center gap-[8px] p-[10px_16px] [border:1.5px_solid_rgba(255,255,255,0.7)] rounded-[999px] bg-[rgba(255,255,255,0.92)] [font:inherit] [color:inherit] cursor-pointer min-h-[44px] bn-background-ffffffeb" />
             <span className="[flex:1_1_auto]" />
             <button type="button" role="switch" aria-checked={v.dark} aria-label="Dark mode" onClick={v.toggleDark} {...sx(v.sw.track)}>
               <span {...sx(v.sw.knob)}>
@@ -276,22 +304,16 @@ export default function TodoPage({ fontClass = '', live = null }) {
                 <span className="[font-family:var(--bn-font-alexandria),_sans-serif] text-[20px] font-medium text-[#FFFFFF] [text-shadow:0_1px_2px_rgba(20,38,42,0.35)]">
                   Tasks
                 </span>
-                <span className="min-w-[26px] h-[26px] p-[0_6px] box-border rounded-[999px] bg-[#1D3336] text-[#FFFFFF] flex items-center justify-center text-[12px] bn-background-1d3336">
-                  {v.count}
+                <span className="min-w-[26px] h-[26px] p-[0_6px] box-border rounded-[999px] bg-[#1D3336] text-[#FFFFFF] flex items-center justify-center text-[12px] bn-background-1d3336" title={v.search.filtering ? `${v.search.shown} of ${v.count} shown` : undefined}>
+                  {v.search.filtering ? v.search.shown : v.count}
                 </span>
-                <button className="bn-background-1d3336" type="button" style={{ "padding": "9px 18px", "border": "1.5px solid #1D3336", "borderRadius": "999px", "background": "#1D3336", "color": "#FFFFFF", "font": "inherit", "fontWeight": "600", "cursor": "pointer", "minHeight": "40px" }}>
-                  All
-                </button>
-                <button className="p-[9px_16px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] [font:inherit] cursor-pointer min-h-[40px] bn-background-ffffff bn-any-bdbdb9" type="button">
-                  Edited {v.editedCount}
-                </button>
-                <button className="p-[9px_16px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] [font:inherit] cursor-pointer min-h-[40px] bn-background-ffffff bn-any-bdbdb9" type="button">
-                  Added by office {v.officeCount}
-                </button>
+                {v.filters.map((c) => (
+                  <Chip key={c.label} on={c.on} onClick={c.pick}>
+                    {c.count == null ? c.label : `${c.label} ${c.count}`}
+                  </Chip>
+                ))}
                 <span className="[flex:1_1_auto]" />
-                <button className="p-[9px_16px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] [font:inherit] cursor-pointer min-h-[40px] bn-background-ffffff bn-any-bdbdb9" type="button">
-                  Trade: All ▾
-                </button>
+                <MenuSelect label="Trade" value={v.search.trade} options={v.trades} onChange={v.search.setTrade} />
               </div>
               {/* table card */}
               <section className="[background:linear-gradient(155deg,_rgba(255,255,255,0.58)_0%,_rgba(255,255,255,0.50)_100%)] [border:1px_solid_rgba(255,255,255,0.65)] rounded-[22px] [backdrop-filter:blur(22px)_saturate(150%)] [-webkit-backdrop-filter:blur(22px)_saturate(150%)] [box-shadow:inset_0_1px_0_rgba(255,255,255,0.85),_inset_0_-1px_0_rgba(255,255,255,0.25),_0_18px_40px_rgba(23,42,44,0.12)] overflow-hidden bn-any-ffffff94">
@@ -321,6 +343,7 @@ export default function TodoPage({ fontClass = '', live = null }) {
                       <span />
                     </div>
                     {' '}
+                    {!v.phases.length ? <NoMatches onReset={v.search.reset} what="tasks" /> : null}
                     {(v.phases || []).map((p, i0) => (
                       <Fragment key={i0}>
                         {' '}
@@ -383,7 +406,7 @@ export default function TodoPage({ fontClass = '', live = null }) {
                                           </Fragment>
                                         ))}
                                       </span>
-                                      <Link className="[justify-self:start] inline-flex items-center gap-[6px] p-[3px_10px] [border:1.5px_solid_#d6dfdf] rounded-[999px] text-[12px] no-underline text-[#1D3336] whitespace-nowrap bn-color-1d3336 bn-any-d6dfdf" href={ROUTES.procurement} aria-label={`${t.mats} linked materials, open in Procurement`}>
+                                      <Link className="[justify-self:start] inline-flex items-center gap-[6px] p-[3px_10px] [border:1.5px_solid_#d6dfdf] rounded-[999px] text-[12px] no-underline text-[#1D3336] whitespace-nowrap bn-color-1d3336 bn-any-d6dfdf" href={t.matsHref} aria-label={`${t.mats} linked materials, open in Procurement`}>
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                                           <path d="M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10" />
                                         </svg>

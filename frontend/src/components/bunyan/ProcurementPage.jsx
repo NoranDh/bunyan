@@ -5,14 +5,26 @@
 // Light/dark colours that switch with the theme carry a "bn-…" class; the
 // dark values live in styles/bunyan.css.
 
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { sx } from './sx';
 import { ROUTES } from './routes';
 import { useTheme } from '@/lib/theme';
 import { LOGO_SRC } from './assets';
+import { Chip, matches, NoMatches, ProjectSwitcher } from './controls';
 
-const INITIAL_STATE = { dark: false };
+const INITIAL_STATE = { dark: false, filter: 'All', q: '', highlight: '', flashItem: '', flashN: 0 };
+
+// The materials of the To-do task you came from (?wp=) light up, hold, then fade.
+const ROW_FLASH_CSS = `
+@keyframes bn-row-flash {
+  0% { background-color: rgba(232, 190, 110, 0); box-shadow: inset 4px 0 0 rgba(192, 133, 82, 0); }
+  12%, 55% { background-color: rgba(232, 190, 110, 0.38); box-shadow: inset 4px 0 0 rgba(192, 133, 82, 1); }
+  100% { background-color: rgba(232, 190, 110, 0); box-shadow: inset 4px 0 0 rgba(192, 133, 82, 0); }
+}
+.bn-row-flash { animation: bn-row-flash 3.6s ease-out 0.25s both; }
+`;
+const STATUSES = ['To order', 'Ordered', 'Delivered'];
 
 // `live` (optional) is the open project from the backend, mapped in lib/bunyan-live.ts.
 // Without it the page shows the design's sample data.
@@ -57,12 +69,20 @@ function renderVals(state, setState, live) {
         ? 'justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #e1eaf3; color: #3a6896; white-space: nowrap'
         : 'justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #f8efe6; color: #96603a; white-space: nowrap';
     const base = 'display: grid; grid-template-columns: minmax(190px, 1.5fr) minmax(140px, 1.1fr) 56px 72px 132px 92px 126px 100px; gap: 0; align-items: stretch; padding: 0 16px; border-bottom: 1px solid #e6eeee; ';
+    // Status chips and the search box narrow the table; subtotals follow what is shown.
+    const keep = ([item, spec, task, , , , supplier, status]) =>
+      (state.filter === 'All' || status === state.filter) && matches(state.q, item, spec, task, supplier);
     const groups = data.map(([name, rows]) => {
       let sub = 0;
-      const out = rows.map(([item, spec, task, unit, qty, price, supplier, status, kind, over]) => {
+      const out = rows.filter(keep).map(([item, spec, task, unit, qty, price, supplier, status, kind, over, wp], i) => {
         const total = price == null ? null : Math.round(qty * price);
         if (total) sub += total;
+        // Flashed: the To-do task's materials (?wp=) or the item picked in a side panel.
+        const hl = (!!state.highlight && wp === state.highlight) || (!!state.flashItem && item === state.flashItem);
         return {
+          hl,
+          // A new key on each pick restarts the flash when the same item is clicked again.
+          key: hl ? `${i}-flash-${state.flashN}` : String(i),
           item, spec, task, unit, supplier, status,
           qty: f(qty),
           price: price == null ? 'needs price' : price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
@@ -76,10 +96,34 @@ function renderVals(state, setState, live) {
         };
       });
       return { name, rows: out, count: out.length, subtotal: f(sub) };
-    });
-    const chipS = (dark) => dark
-      ? 'padding: 3px 10px; border-radius: 999px; font-size: 11px; background: #1D3336; color: #FFFFFF; white-space: nowrap'
-      : 'padding: 3px 10px; border-radius: 999px; font-size: 11px; background: #dce7e8; white-space: nowrap';
+    }).filter((g) => g.count);
+    const allRows = data.flatMap(([, rows]) => rows);
+    const shownCount = groups.reduce((n, g) => n + g.count, 0);
+    const shownTotal = f(groups.reduce((n, g) => n + g.rows.reduce((m, r) => m + (r.total === '—' ? 0 : Number(r.total.replace(/,/g, ''))), 0), 0));
+    const filters = ['All', ...STATUSES].map((label) => ({
+      label,
+      on: state.filter === label,
+      pick: () => setState({ filter: label }),
+      count: label === 'All' ? allRows.length : allRows.filter((r) => r[7] === label).length
+    }));
+    const search = {
+      q: state.q,
+      setQ: (e) => setState({ q: e.target.value }),
+      filtered: state.filter !== 'All' || !!state.q.trim(),
+      reset: () => setState({ filter: 'All', q: '' })
+    };
+    // "See all" under Highest-cost items: clear the filters and scroll to the full table.
+    const seeAll = (e) => {
+      e.preventDefault();
+      setState({ filter: 'All', q: '' });
+      const table = document.getElementById('procurement-items');
+      if (!table) return;
+      table.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // If smooth scrolling didn't run (some embedded browsers), jump there instead.
+      setTimeout(() => {
+        if (Math.abs(table.getBoundingClientRect().top) > 40) table.scrollIntoView({ block: 'start' });
+      }, 700);
+    };
     const totalSar = live ? live.total : 123460;
     const stData = live ? live.stData : [['Delivered', 18, 35955, 'background: #3e7a57'], ['Ordered', 9, 10982, 'background: #3a6896'], ['To order', 37, 76523, 'background: #f8efe6; border: 1.5px dashed #96603a; box-sizing: border-box']];
     const status = stData.map(([name, items, v, fill]) => ({
@@ -119,11 +163,15 @@ function renderVals(state, setState, live) {
         knob: 'position: absolute; top: 3px; width: 27px; height: 27px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: left 0.2s ease; ' + (isDark ? 'left: 29px; background: #87a3a6; color: #080a0b' : 'left: 3px; background: #477176; color: #FFFFFF')
       }
     };
-    return { ...theme, ...info, groups, status, cats, top, longLead };
+    // Long-lead and Highest-cost items: show the item's row in the table and flash it.
+    // Filters are cleared first so the row is sure to be there.
+    const locate = (name) => setState({ filter: 'All', q: '', highlight: '', flashItem: name, flashN: state.flashN + 1 });
+    return { ...theme, ...info, groups, status, cats, top, longLead, filters, search, shownCount, shownTotal, seeAll, locate };
   }
 
-export default function ProcurementPage({ fontClass = '', live = null }) {
-  const [state, setRaw] = useState(INITIAL_STATE);
+export default function ProcurementPage({ fontClass = '', live = null, projects = [], currentId = null, initialQuery = '', highlight = '' }) {
+  const [state, setRaw] = useState(() => ({ ...INITIAL_STATE, q: initialQuery, highlight }));
+  const flashing = !!(state.highlight || state.flashItem);
   const setState = (patch) => setRaw((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
   // Dark mode is the app-wide theme, shared with every other page.
   const [dark, setDark] = useTheme();
@@ -131,8 +179,40 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
     patch && typeof patch === 'object' && 'dark' in patch ? setDark(patch.dark) : setState(patch),
     live
   );
+  // Flashed rows (from a To-do materials chip, or an item picked in a side panel): bring them
+  // into view, and once the flash has played clear it, dropping ?wp= so a reload or Back
+  // doesn't replay it.
+  useEffect(() => {
+    if (!flashing) return;
+    // Centre the whole group of rows, not just the first one.
+    const offset = () => {
+      const rows = document.querySelectorAll('.bn-row-flash');
+      if (!rows.length) return 0;
+      const top = rows[0].getBoundingClientRect().top;
+      const bottom = rows[rows.length - 1].getBoundingClientRect().bottom;
+      return (top + bottom) / 2 - window.innerHeight / 2;
+    };
+    // Wait a beat so the router's own scroll on navigation has happened.
+    const start = setTimeout(() => {
+      window.scrollTo({ top: Math.max(0, window.scrollY + offset()), behavior: 'smooth' });
+    }, 80);
+    // If smooth scrolling didn't run (some embedded browsers), jump there instead.
+    const jump = setTimeout(() => {
+      if (Math.abs(offset()) > window.innerHeight / 4) window.scrollTo({ top: Math.max(0, window.scrollY + offset()) });
+    }, 900);
+    const done = setTimeout(() => {
+      setRaw((s) => ({ ...s, highlight: '', flashItem: '' }));
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('wp')) {
+        url.searchParams.delete('wp');
+        window.history.replaceState(window.history.state, '', url);
+      }
+    }, 4200);
+    return () => { clearTimeout(start); clearTimeout(jump); clearTimeout(done); };
+  }, [flashing, state.flashN]);
   return (
     <>
+      <style href="bn-row-flash" precedence="default">{ROW_FLASH_CSS}</style>
       <div className={`bn-root ${v.themeClass} ${fontClass} min-h-[1560px] box-border p-[16px] flex flex-wrap gap-[24px] bg-[#f5f5f2] [background-image:radial-gradient(900px_640px_at_88%_780px,_rgba(242,226,210,0.55),_rgba(242,226,210,0)_70%),_linear-gradient(180deg,_#172a2c_0px,_#2b4a4e_200px,_#5f8689_380px,_#b3c9ca_560px,_#e6eeed_760px,_#f5f5f2_1000px)] text-[#14262A] [font-family:var(--bn-font-plex),_system-ui,_sans-serif] text-[13px] leading-[1.45] [font-variant-numeric:tabular-nums] bn-color-14262a`}>
         {/* ICON RAIL */}
         <aside className="rail-animate flex-[1_1_72px] box-border p-[14px_0] [border:1.5px_solid_rgba(255,255,255,0.4)] rounded-[40px] bg-[rgba(255,255,255,0.22)] [backdrop-filter:blur(16px)] [-webkit-backdrop-filter:blur(16px)] flex flex-col items-center gap-[12px] bn-background-ffffff38">
@@ -198,14 +278,9 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-4-4" />
               </svg>
-              <input className="[border:none] [outline:none] bg-[transparent] [font:inherit] w-[100%]" placeholder="Search items, specs, suppliers…" aria-label="Search items" />
+              <input className="[border:none] [outline:none] bg-[transparent] [font:inherit] w-[100%]" type="search" placeholder="Search items, specs, suppliers…" aria-label="Search items" value={v.search.q} onChange={v.search.setQ} />
             </label>
-            <button className="flex items-center gap-[8px] p-[10px_16px] [border:1.5px_solid_rgba(255,255,255,0.7)] rounded-[999px] bg-[rgba(255,255,255,0.92)] [font:inherit] [color:inherit] cursor-pointer min-h-[44px] bn-background-ffffffeb" type="button">
-              {v.projectName}{' '}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M7 10l5 5 5-5" />
-              </svg>
-            </button>
+            <ProjectSwitcher name={v.projectName} projects={projects} currentId={currentId} page={ROUTES.procurement} className="flex items-center gap-[8px] p-[10px_16px] [border:1.5px_solid_rgba(255,255,255,0.7)] rounded-[999px] bg-[rgba(255,255,255,0.92)] [font:inherit] [color:inherit] cursor-pointer min-h-[44px] bn-background-ffffffeb" />
             <span className="[flex:1_1_auto]" />
             <button type="button" role="switch" aria-checked={v.dark} aria-label="Dark mode" onClick={v.toggleDark} {...sx(v.sw.track)}>
               <span {...sx(v.sw.knob)}>
@@ -307,25 +382,18 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
                 <span className="[font-family:var(--bn-font-alexandria),_sans-serif] text-[20px] font-medium text-[#14262A] bn-color-14262a">
                   Items
                 </span>
-                <span className="min-w-[26px] h-[26px] p-[0_6px] box-border rounded-[999px] bg-[#1D3336] text-[#FFFFFF] flex items-center justify-center text-[12px] bn-background-1d3336">
-                  {v.count}
+                <span className="min-w-[26px] h-[26px] p-[0_6px] box-border rounded-[999px] bg-[#1D3336] text-[#FFFFFF] flex items-center justify-center text-[12px] bn-background-1d3336" title={v.search.filtered ? `${v.shownCount} of ${v.count} shown` : undefined}>
+                  {v.search.filtered ? v.shownCount : v.count}
                 </span>
-                <button className="bn-background-1d3336" type="button" style={{ "padding": "9px 18px", "border": "1.5px solid #1D3336", "borderRadius": "999px", "background": "#1D3336", "color": "#FFFFFF", "font": "inherit", "fontWeight": "600", "cursor": "pointer", "minHeight": "40px" }}>
-                  All
-                </button>
-                <button className="p-[9px_16px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] [font:inherit] cursor-pointer min-h-[40px] bn-background-ffffff bn-any-bdbdb9" type="button">
-                  To order
-                </button>
-                <button className="p-[9px_16px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] [font:inherit] cursor-pointer min-h-[40px] bn-background-ffffff bn-any-bdbdb9" type="button">
-                  Ordered
-                </button>
-                <button className="p-[9px_16px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] [font:inherit] cursor-pointer min-h-[40px] bn-background-ffffff bn-any-bdbdb9" type="button">
-                  Delivered
-                </button>
+                {v.filters.map((c) => (
+                  <Chip key={c.label} on={c.on} onClick={c.pick}>
+                    {c.label === 'All' ? 'All' : `${c.label} ${c.count}`}
+                  </Chip>
+                ))}
                 <span className="[flex:1_1_auto]" />
               </div>
               {/* table */}
-              <section className="[background:linear-gradient(155deg,_rgba(255,255,255,0.58)_0%,_rgba(255,255,255,0.50)_100%)] [border:1px_solid_rgba(255,255,255,0.65)] rounded-[22px] [backdrop-filter:blur(22px)_saturate(150%)] [-webkit-backdrop-filter:blur(22px)_saturate(150%)] [box-shadow:inset_0_1px_0_rgba(255,255,255,0.85),_inset_0_-1px_0_rgba(255,255,255,0.25),_0_18px_40px_rgba(23,42,44,0.12)] overflow-hidden bn-any-ffffff94">
+              <section id="procurement-items" className="[background:linear-gradient(155deg,_rgba(255,255,255,0.58)_0%,_rgba(255,255,255,0.50)_100%)] [border:1px_solid_rgba(255,255,255,0.65)] rounded-[22px] [backdrop-filter:blur(22px)_saturate(150%)] [-webkit-backdrop-filter:blur(22px)_saturate(150%)] [box-shadow:inset_0_1px_0_rgba(255,255,255,0.85),_inset_0_-1px_0_rgba(255,255,255,0.25),_0_18px_40px_rgba(23,42,44,0.12)] overflow-hidden bn-any-ffffff94">
                 {' '}
                 <div className="overflow-x-auto">
                   {' '}
@@ -358,6 +426,7 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
                       </span>
                     </div>
                     {' '}
+                    {!v.groups.length ? <NoMatches onReset={v.search.reset} what="items" /> : null}
                     {(v.groups || []).map((g, i2) => (
                       <Fragment key={i2}>
                         {' '}
@@ -380,10 +449,10 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
                           </span>
                         </div>
                         {' '}
-                        {(g.rows || []).map((r, i3) => (
-                          <Fragment key={i3}>
+                        {(g.rows || []).map((r) => (
+                          <Fragment key={r.key}>
                             {' '}
-                            <div {...sx(r.rowStyle)}>
+                            <div {...sx(r.rowStyle, r.hl ? 'bn-row-flash' : '')}>
                               {' '}
                               <div className="flex items-center p-[10px_8px_10px_0] box-border min-w-[0]">
                                 <span className="flex flex-col">
@@ -470,7 +539,7 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
                         Pushes project over budget
                       </span>
                       <span className="font-semibold">
-                        Total SAR {v.totalLabel}
+                        {v.search.filtered ? `Shown SAR ${v.shownTotal} of ${v.totalLabel}` : `Total SAR ${v.totalLabel}`}
                       </span>
                     </div>
                     {' '}
@@ -538,7 +607,7 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
                 </div>
                 {(v.longLead || []).map((l, i6) => (
                   <Fragment key={i6}>
-                    <div className="flex items-center gap-[12px] p-[10px] [border:1.5px_solid_#d6dfdf] rounded-[16px] bn-any-d6dfdf">
+                    <button type="button" onClick={() => v.locate(l.name)} title="Show in the materials table" aria-label={`${l.name}, order by ${l.orderBy}. Show in the materials table`} className="flex items-center gap-[12px] p-[10px] [border:1.5px_solid_#d6dfdf] rounded-[16px] bn-any-d6dfdf w-full text-left cursor-pointer bg-transparent transition-colors hover:bg-[rgba(255,255,255,0.55)] hover:[border-color:#8a9ea0]">
                       <span className="w-[46px] h-[46px] [flex:0_0_auto] rounded-[12px] bg-[#e6eeee] flex items-center justify-center text-center text-[11px] leading-[1.2] font-semibold bn-background-e6eeee bn-any-e6eeee">
                         {l.orderBy}
                       </span>
@@ -553,7 +622,7 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
                       <span className="p-[2px_10px] rounded-[999px] text-[11px] font-semibold bg-[#f8efe6] text-[#96603a] whitespace-nowrap bn-background-f8efe6 bn-color-96603a">
                         To order
                       </span>
-                    </div>
+                    </button>
                   </Fragment>
                 ))}
               </section>
@@ -563,13 +632,13 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
                   <span className="text-[#3F4649] bn-color-3f4649">
                     Highest-cost items
                   </span>
-                  <a className="text-[12px]" href="#">
+                  <a className="text-[12px]" href="#procurement-items" onClick={v.seeAll}>
                     See all
                   </a>
                 </div>
                 {(v.top || []).map((t, i7) => (
                   <Fragment key={i7}>
-                    <div className="flex items-center gap-[12px] p-[10px] [border:1.5px_solid_#d6dfdf] rounded-[16px] bn-any-d6dfdf">
+                    <button type="button" onClick={() => v.locate(t.name)} title="Show in the materials table" aria-label={`${t.n}. ${t.name}, SAR ${t.value}. Show in the materials table`} className="flex items-center gap-[12px] p-[10px] [border:1.5px_solid_#d6dfdf] rounded-[16px] bn-any-d6dfdf w-full text-left cursor-pointer bg-transparent transition-colors hover:bg-[rgba(255,255,255,0.55)] hover:[border-color:#8a9ea0]">
                       <span className="w-[40px] h-[40px] [flex:0_0_auto] rounded-[12px] bg-[#e6eeee] flex items-center justify-center text-[12px] bn-background-e6eeee bn-any-e6eeee">
                         {t.n}
                       </span>
@@ -584,7 +653,7 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
                       <span className="font-semibold">
                         {t.value}
                       </span>
-                    </div>
+                    </button>
                   </Fragment>
                 ))}
               </section>

@@ -187,3 +187,12 @@ export type Dashboard = {
   handover_slip_days: number;
   change_log: ChangeEvent[];
 };
+
+/** GET /api/projects/{id}/notifications: Arabic notices for approved/rejected inspections and approved changes. */
+export type ProjectNotification = {
+  id: string;
+  kind: "inspection_approved" | "inspection_rejected" | "change_approved" | string;
+  text_ar: string;
+  source: string;
+  facts: Record<string, string | number | null | undefined>;
+};

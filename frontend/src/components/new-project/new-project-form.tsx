@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { postJson, type Estimate, type ProjectRecord } from "@/lib/api";
 import {
@@ -10,6 +10,7 @@ import {
   initialDetails,
   initialDocuments,
   requiredFields,
+  type DocumentState,
   type HouseDetails,
   type ProjectDocument,
 } from "@/lib/new-project";
@@ -72,31 +73,121 @@ export function NewProjectForm({ projectName }: { projectName: string }) {
   const updateDetails = (patch: Partial<HouseDetails>) =>
     setDetails((current) => ({ ...current, ...patch }));
 
-  const attachFiles = (files: File[], documentId?: string) => {
-    if (files.length === 0) return;
-    setDocuments((current) => {
-      const next = [...current];
-      const queue = [...files];
-      const targets = documentId
-        ? [documentId]
-        : next.filter((doc) => doc.state.status === "missing").map((doc) => doc.id);
-      for (const id of targets) {
-        const file = queue.shift();
-        if (!file) break;
-        const index = next.findIndex((doc) => doc.id === id);
-        next[index] = {
-          ...next[index],
-          state: { status: "uploaded", fileName: file.name, size: formatFileSize(file.size) },
-        };
-      }
-      return next;
-    });
+  // Uploads. The project doesn't exist on the server until "Build", so picked files stay in
+  // the browser: the bar follows the file being read, and "View" opens a browser link to it.
+  const nextUpload = useRef(0);
+  const activeUploads = useRef(new Set<number>());
+  const fileUrls = useRef(new Set<string>());
+
+  useEffect(() => {
+    const urls = fileUrls.current;
+    const uploads = activeUploads.current;
+    return () => {
+      uploads.clear();
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
+
+  const setDocState = (documentId: string, update: (state: DocumentState) => DocumentState) =>
+    setDocuments((current) =>
+      current.map((doc) => (doc.id === documentId ? { ...doc, state: update(doc.state) } : doc))
+    );
+
+  const forgetFile = (state: DocumentState) => {
+    if (state.status === "processing") activeUploads.current.delete(state.upload);
+    if (state.status === "uploaded" && state.url) {
+      URL.revokeObjectURL(state.url);
+      fileUrls.current.delete(state.url);
+    }
   };
 
-  const removeFile = (documentId: string) =>
+  const readFile = (documentId: string, file: File, upload: number) => {
+    const started = performance.now();
+    // Big files take a little longer so the bar reads as progress rather than a flash.
+    const minMs = Math.min(2400, 900 + (file.size / (8 * 1024 * 1024)) * 1000);
+    let read = 0;
+    let shown = -1;
+    const reader = new FileReader();
+    reader.onprogress = (event) => {
+      if (event.lengthComputable && event.total) read = event.loaded / event.total;
+    };
+    reader.onload = () => {
+      read = 1;
+    };
+    reader.onerror = () => {
+      read = -1;
+    };
+    reader.readAsArrayBuffer(file);
+
+    const isCurrent = (state: DocumentState) => state.status === "processing" && state.upload === upload;
+
+    const tick = () => {
+      if (!activeUploads.current.has(upload)) {
+        if (reader.readyState === FileReader.LOADING) reader.abort();
+        return;
+      }
+      if (read < 0) {
+        activeUploads.current.delete(upload);
+        setDocState(documentId, (state) => (isCurrent(state) ? { status: "missing" } : state));
+        return;
+      }
+      const fraction = Math.min(read, (performance.now() - started) / minMs);
+      const percent = Math.round(fraction * 100);
+      if (percent !== shown) {
+        shown = percent;
+        setDocState(documentId, (state) => (isCurrent(state) ? { ...state, progress: percent } : state));
+      }
+      if (fraction < 1) {
+        setTimeout(tick, 40);
+        return;
+      }
+      // Hold the full bar for a beat, then show the green check.
+      setTimeout(() => {
+        if (!activeUploads.current.delete(upload)) return;
+        const url = URL.createObjectURL(file);
+        fileUrls.current.add(url);
+        setDocState(documentId, (state) =>
+          isCurrent(state)
+            ? { status: "uploaded", fileName: file.name, size: formatFileSize(file.size), url }
+            : state
+        );
+      }, 350);
+    };
+    setTimeout(tick, 40);
+  };
+
+  const attachFiles = (files: File[], documentId?: string) => {
+    if (files.length === 0) return;
+    const targets = documentId
+      ? [documentId]
+      : documents.filter((doc) => doc.state.status === "missing").map((doc) => doc.id);
+    const picks = targets.slice(0, files.length).map((id, i) => ({
+      id,
+      file: files[i],
+      upload: ++nextUpload.current,
+    }));
+    if (picks.length === 0) return;
+    for (const pick of picks) {
+      const doc = documents.find((d) => d.id === pick.id);
+      if (doc) forgetFile(doc.state);
+      activeUploads.current.add(pick.upload);
+    }
     setDocuments((current) =>
-      current.map((doc) => (doc.id === documentId ? { ...doc, state: { status: "missing" } } : doc))
+      current.map((doc) => {
+        const pick = picks.find((p) => p.id === doc.id);
+        return pick
+          ? { ...doc, state: { status: "processing", fileName: pick.file.name, progress: 0, upload: pick.upload } }
+          : doc;
+      })
     );
+    for (const pick of picks) readFile(pick.id, pick.file, pick.upload);
+  };
+
+  const removeFile = (documentId: string) => {
+    const doc = documents.find((d) => d.id === documentId);
+    if (doc) forgetFile(doc.state);
+    setDocState(documentId, () => ({ status: "missing" }));
+  };
 
   const readiness: ReadinessItem[] = [
     ...requiredFields

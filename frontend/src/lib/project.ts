@@ -118,3 +118,13 @@ export function taskProgress({ record, schedule }: Pick<ProjectBundle, "record" 
     });
   return downstreamStarted(taskId) ? 100 : 0;
 }
+
+/** Projects for the page-header switcher on the To-do, Procurement and Schedule pages. */
+export async function projectChoices(): Promise<{ projects: { id: string; name: string }[]; currentId: string | null }> {
+  try {
+    const [projects, currentId] = await Promise.all([listProjects(), currentProjectId()]);
+    return { projects: projects.map((p) => ({ id: p.id, name: displayName(p.name) })), currentId };
+  } catch {
+    return { projects: [], currentId: null };
+  }
+}

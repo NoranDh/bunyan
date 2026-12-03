@@ -128,6 +128,8 @@ export function todoLive(bundle: ProjectBundle) {
         "Baseline plan",
         `${t.duration_days} days · ${formatDay(t.start_day)} → ${formatDay(t.end_day)}${t.is_critical ? " · on the critical path" : ""}${t.is_hold_point ? " · engineer sign-off needed" : ""}`,
         t.is_hold_point,
+        // Work package: Procurement highlights its materials when the count chip is clicked.
+        t.work_package_id,
       ]),
     ];
   }).filter(([, , tasks]) => (tasks as unknown[]).length);
@@ -170,6 +172,8 @@ export function procurementLive(bundle: ProjectBundle) {
       "—",
       statusOf(wp),
       line.rate_overridden ? "edited" : "est",
+      false, // over budget: not tracked per line yet
+      wp, // work package, matched against ?wp= from the To-do materials chip
     ]);
     groups.set(phase, rows);
   }

@@ -74,8 +74,10 @@ export type DocumentImportance = "required" | "important" | "helpful";
 
 export type DocumentState =
   | { status: "missing" }
-  | { status: "processing"; fileName: string; progress: number }
-  | { status: "uploaded"; fileName: string; size: string; aiNote?: string };
+  // `upload` tells one upload from the next, so a removed or replaced file can't finish late.
+  | { status: "processing"; fileName: string; progress: number; upload: number }
+  // `url` is a browser link to the picked file (URL.createObjectURL), used by "View".
+  | { status: "uploaded"; fileName: string; size: string; url?: string; aiNote?: string };
 
 export type ProjectDocument = {
   id: string;
@@ -91,12 +93,7 @@ export const initialDocuments: ProjectDocument[] = [
     name: "Soil investigation report",
     importance: "required",
     reason: "Foundation design depends on the bearing capacity.",
-    state: {
-      status: "uploaded",
-      fileName: "soil-report.pdf",
-      size: "4.2 MB",
-      aiNote: "Bearing capacity found",
-    },
+    state: { status: "missing" },
   },
   {
     id: "electrical_load_schedule",
@@ -110,19 +107,14 @@ export const initialDocuments: ProjectDocument[] = [
     name: "Structural drawings",
     importance: "important",
     reason: "Concrete and steel quantities are checked against them.",
-    state: {
-      status: "uploaded",
-      fileName: "structural-set.pdf",
-      size: "18 MB",
-      aiNote: "Concrete and steel quantities found",
-    },
+    state: { status: "missing" },
   },
   {
     id: "mep_drawings",
     name: "MEP drawings",
     importance: "important",
     reason: "Plumbing, electrical and AC routes come from them.",
-    state: { status: "processing", fileName: "mep-drawings.pdf", progress: 60 },
+    state: { status: "missing" },
   },
   {
     id: "window_door_specs",

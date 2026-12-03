@@ -11,8 +11,9 @@ import { sx } from './sx';
 import { ROUTES } from './routes';
 import { useTheme } from '@/lib/theme';
 import { LOGO_SRC } from './assets';
+import { matches, MenuSelect, NoMatches, ProjectSwitcher } from './controls';
 
-const INITIAL_STATE = { dark: false, crit: false, base: true, zoom: 'M' };
+const INITIAL_STATE = { dark: false, crit: false, base: true, zoom: 'M', phase: 'All', q: '' };
 
 // `live` (optional) is the open project from the backend, mapped in lib/bunyan-live.ts.
 // Tasks then carry day numbers (day 0 = project start) instead of "MM-DD" strings.
@@ -71,10 +72,14 @@ function renderVals(state, setState, live) {
       isGroup: true, isTask: false, label: label, hint: hint,
       groupStyle: 'display: flex; align-items: center; gap: 12px; padding: 0 16px; box-sizing: border-box; height: ' + RH + 'px; border-bottom: 1px solid #e0e8e8; ' + (dashed ? 'background: #E6E6E3; box-shadow: inset 4px 0 0 #6B7275' : 'background: #f2f6f6')
     });
-    group(T.length + ' tasks', 'Sorted by phase', false);
+    // The Phase menu and the search box narrow the rows (and the critical-path arrows between them).
+    const shownT = T.filter(([name, pi, , , , owner]) =>
+      (state.phase === 'All' || P[pi] === state.phase) && matches(state.q, name, P[pi], owner));
+    const filtering = state.phase !== 'All' || !!state.q.trim();
+    group(filtering ? shownT.length + ' of ' + T.length + ' tasks' : T.length + ' tasks', 'Sorted by phase', false);
     const pos = {};
     const actualOverride = live ? {} : { 'Site clearance & excavation': ['06-07', '06-18'], 'Backfill & compaction': ['07-26', '08-01'], 'Ground floor blockwork': ['09-10', '10-17'], 'Roof slab & beams': ['10-14', null], 'Staircase': ['10-03', null] };
-    T.forEach(([name, pi, s, e, pct, owner, isCrit, bs, be]) => {
+    shownT.forEach(([name, pi, s, e, pct, owner, isCrit, bs, be]) => {
       const act = actualOverride[name] || (pct === 100 ? [s, e] : pct > 0 ? [s, null] : [null, null]);
       const sd = day(s), ed = day(e) + 1;
       const overdue = ed <= todayD && pct < 100;
@@ -135,12 +140,12 @@ function renderVals(state, setState, live) {
     const monthLines = mStarts.slice(1, -1).map((d) => 'position: absolute; top: 0; bottom: 0; width: 1px; background: #e6eeee; left: ' + pctX(d).toFixed(2) + '%');
     const tx = pctX(todayD).toFixed(2);
     const pill = (on) => on
-      ? 'display: flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1.5px solid #1D3336; border-radius: 999px; background: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer; min-height: 40px'
-      : 'display: flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1.5px solid #BDBDB9; border-radius: 999px; background: #FFFFFF; font: inherit; cursor: pointer; min-height: 40px';
+      ? 'display: flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1.5px solid #1D3336; border-radius: 999px; background: #FFFFFF; font-family: inherit; font-size: inherit; line-height: inherit; font-weight: 600; cursor: pointer; min-height: 40px'
+      : 'display: flex; align-items: center; gap: 8px; padding: 9px 16px; border: 1.5px solid #BDBDB9; border-radius: 999px; background: #FFFFFF; font-family: inherit; font-size: inherit; line-height: inherit; font-weight: 400; cursor: pointer; min-height: 40px';
     const knob = (on) => 'width: 26px; height: 14px; border-radius: 999px; box-sizing: border-box; display: inline-block; ' + (on ? 'background: #1D3336' : 'background: #FFFFFF; border: 1.5px solid #8A8F92');
     const seg = (on) => on
-      ? 'padding: 6px 14px; border: none; border-radius: 999px; background: #1D3336; color: #FFFFFF; font: inherit; font-weight: 600; cursor: pointer; min-height: 32px'
-      : 'padding: 6px 14px; border: none; border-radius: 999px; background: transparent; color: #1D3336; font: inherit; cursor: pointer; min-height: 32px';
+      ? 'padding: 6px 14px; border: none; border-radius: 999px; background: #1D3336; color: #FFFFFF; font-family: inherit; font-size: inherit; line-height: inherit; font-weight: 600; cursor: pointer; min-height: 32px'
+      : 'padding: 6px 14px; border: none; border-radius: 999px; background: transparent; color: #1D3336; font-family: inherit; font-size: inherit; line-height: inherit; font-weight: 400; cursor: pointer; min-height: 32px';
     const chipS = (dark) => dark
       ? 'padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #fbedeb; color: #b4443a; white-space: nowrap'
       : 'padding: 3px 10px; border-radius: 999px; font-size: 11px; background: #dce7e8; white-space: nowrap';
@@ -171,7 +176,17 @@ function renderVals(state, setState, live) {
       todayLabel: live ? live.todayLabel : '08 Nov 2026',
       count: T.length
     };
-    return { ...theme, ...info,
+    const phaseOptions = [{ value: 'All', label: 'All' }, ...P.map((name, pi) => ({ value: name, label: name, count: T.filter((t) => t[1] === pi).length })).filter((o) => o.count)];
+    const search = {
+      q: state.q,
+      setQ: (e) => setState({ q: e.target.value }),
+      phase: state.phase,
+      setPhase: (phase) => setState({ phase }),
+      filtering,
+      none: !shownT.length,
+      reset: () => setState({ phase: 'All', q: '' })
+    };
+    return { ...theme, ...info, phaseOptions, search,
       rows, months, monthLines, arrows, kpis,
       svgH: rows.length * RH,
       arrowW: crit ? 2 : 1,
@@ -187,8 +202,8 @@ function renderVals(state, setState, live) {
     };
   }
 
-export default function SchedulePage({ fontClass = '', live = null }) {
-  const [state, setRaw] = useState(INITIAL_STATE);
+export default function SchedulePage({ fontClass = '', live = null, projects = [], currentId = null, initialQuery = '' }) {
+  const [state, setRaw] = useState(() => ({ ...INITIAL_STATE, q: initialQuery }));
   const setState = (patch) => setRaw((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
   // Dark mode is the app-wide theme, shared with every other page.
   const [dark, setDark] = useTheme();
@@ -263,14 +278,9 @@ export default function SchedulePage({ fontClass = '', live = null }) {
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-4-4" />
               </svg>
-              <input className="[border:none] [outline:none] bg-[transparent] [font:inherit] w-[100%]" placeholder="Search tasks, owners…" aria-label="Search schedule" />
+              <input className="[border:none] [outline:none] bg-[transparent] [font:inherit] w-[100%]" type="search" placeholder="Search tasks, owners…" aria-label="Search schedule" value={v.search.q} onChange={v.search.setQ} />
             </label>
-            <button className="flex items-center gap-[8px] p-[10px_16px] [border:1.5px_solid_rgba(255,255,255,0.7)] rounded-[999px] bg-[rgba(255,255,255,0.92)] [font:inherit] [color:inherit] cursor-pointer min-h-[44px] bn-background-ffffffeb" type="button">
-              {v.projectName}{' '}
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M7 10l5 5 5-5" />
-              </svg>
-            </button>
+            <ProjectSwitcher name={v.projectName} projects={projects} currentId={currentId} page={ROUTES.schedule} className="flex items-center gap-[8px] p-[10px_16px] [border:1.5px_solid_rgba(255,255,255,0.7)] rounded-[999px] bg-[rgba(255,255,255,0.92)] [font:inherit] [color:inherit] cursor-pointer min-h-[44px] bn-background-ffffffeb" />
             <span className="[flex:1_1_auto]" />
             <button type="button" role="switch" aria-checked={v.dark} aria-label="Dark mode" onClick={v.toggleDark} {...sx(v.sw.track)}>
               <span {...sx(v.sw.knob)}>
@@ -359,9 +369,7 @@ export default function SchedulePage({ fontClass = '', live = null }) {
               Baseline
             </button>
             <span className="[flex:1_1_auto]" />
-            <button className="p-[9px_16px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] [font:inherit] cursor-pointer min-h-[40px] bn-background-ffffff bn-any-bdbdb9" type="button">
-              Phase: All ▾
-            </button>
+            <MenuSelect label="Phase" value={v.search.phase} options={v.phaseOptions} onChange={v.search.setPhase} />
           </div>
           {/* legend */}
           <div className="flex flex-wrap gap-[8px_18px] text-[12px] text-[#0F1C1E] bn-color-0f1c1e">
@@ -436,6 +444,7 @@ export default function SchedulePage({ fontClass = '', live = null }) {
                 {' '}
                 <div className="relative">
                   {' '}
+                  {v.search.none ? <NoMatches onReset={v.search.reset} what="tasks" /> : null}
                   {(v.rows || []).map((r, i2) => (
                     <Fragment key={i2}>
                       {' '}
