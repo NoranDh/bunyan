@@ -116,7 +116,7 @@ export function ChatScreen({ firstName }: { firstName: string }) {
           <div className="flex items-center gap-3">
             <AssistantAvatar />
             <p className="font-display text-[24px] leading-[1.3] font-medium text-[#172A2C] dark:text-[#f5f5f2]">
-              Hi {firstName}. What are we building?
+              Hi {firstName}. What would you like to know about your project?
             </p>
           </div>
         </div>

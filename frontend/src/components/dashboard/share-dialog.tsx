@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { Link as LinkIcon, X } from "lucide-react";
+import { Download, Link as LinkIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,24 +12,23 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { cn } from "@/lib/utils";
+
+/** The client progress PDF (src/app/client-timeline/route.ts). */
+export const CLIENT_TIMELINE_PDF = "/client-timeline";
 
 export function ShareDialogRoot({
-  url,
   progress,
+  handover,
   children,
 }: {
-  url: string;
   progress: number;
+  handover: string;
   children: React.ReactNode;
 }) {
   return (
     <Dialog>
       {children}
-      <ShareDialogContent url={url} progress={progress} />
+      <ShareDialogContent progress={progress} handover={handover} />
     </Dialog>
   );
 }
@@ -62,27 +60,7 @@ export function ShareHeaderButton() {
   );
 }
 
-function ShareDialogContent({ url, progress }: { url: string; progress: number }) {
-  const [active, setActive] = useState(true);
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(`https://${url}`);
-      setCopyError(false);
-      setCopied(true);
-    } catch {
-      setCopyError(true);
-    }
-  }
-
+function ShareDialogContent({ progress, handover }: { progress: number; handover: string }) {
   return (
     <DialogPortal>
       <DialogOverlay className="bg-[rgba(35,39,42,0.35)] supports-backdrop-filter:backdrop-blur-none" />
@@ -108,69 +86,48 @@ function ShareDialogContent({ url, progress }: { url: string; progress: number }
         </div>
 
         <DialogDescription className="text-[13px] leading-[1.45] text-[#3A3F42]">
-          A read-only page for the homeowner: milestones and handover date only. No costs,
-          suppliers or internal notes.
+          A one-page PDF progress update to send the homeowner: overall progress, each phase,
+          milestones and the handover date. No costs, suppliers or internal notes.
         </DialogDescription>
 
-        <Label className="flex items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-[#d6dfdf] px-4 py-3 text-[13px] leading-[1.45] font-semibold text-ink">
-          Link is active
-          <Switch
-            checked={active}
-            onCheckedChange={setActive}
-            className="border-0 px-[3px] data-checked:bg-teal-800 data-unchecked:bg-[#BDBDB9] data-[size=default]:h-[26px] data-[size=default]:w-11 **:data-[slot=switch-thumb]:size-5! **:data-[slot=switch-thumb]:bg-white! **:data-[slot=switch-thumb]:data-checked:translate-x-[18px]!"
-          />
-        </Label>
-
-        <div className={cn("flex flex-col gap-1.5", !active && "opacity-50")}>
-          <div className="flex gap-2">
-            <Label htmlFor="share-link" className="sr-only">
-              Client link
-            </Label>
-            <Input
-              id="share-link"
-              readOnly
-              disabled={!active}
-              value={url}
-              className="h-auto min-w-0 flex-auto rounded-full border-[1.5px] border-[#d6dfdf] bg-[#f0f5f5] px-4 py-[11px] text-[13px] leading-[1.45] text-ink md:text-[13px] disabled:opacity-100"
-            />
-            <Button
-              onClick={copy}
-              disabled={!active}
-              className="h-auto rounded-full border-0 bg-teal-800 px-[18px] py-[11px] text-[13px] leading-[1.45] font-semibold text-white hover:bg-teal-900 disabled:opacity-100"
-            >
-              {copied ? "Copied" : "Copy"}
-            </Button>
+        <div className="flex items-center gap-3.5 rounded-[16px] border-[1.5px] border-[#d6dfdf] p-3">
+          <div
+            aria-hidden
+            className="box-border flex h-[150px] w-24 flex-none flex-col gap-1.5 overflow-hidden rounded-[12px] border-[1.5px] border-[#d3d5d5] bg-white"
+          >
+            <div className="h-[26px] bg-teal-800" />
+            <div className="flex flex-col gap-1.5 px-2">
+              <div className="h-1.5 w-[58px] rounded-[3px] bg-[#8A8F92]" />
+              <div className="h-1 w-full rounded-[2px] bg-[#E6EEEE]">
+                <div className="h-1 rounded-[2px] bg-teal-500" style={{ width: `${progress}%` }} />
+              </div>
+              <div className="flex gap-1">
+                <div className="h-[18px] flex-1 rounded-[3px] bg-[#f0f5f5]" />
+                <div className="h-[18px] flex-1 rounded-[3px] bg-[#f0f5f5]" />
+              </div>
+              {[100, 100, 70, 10].map((w, i) => (
+                <div key={i} className="h-1 w-full rounded-[2px] bg-[#E6EEEE]">
+                  <div className="h-1 rounded-[2px] bg-[#3E7A57]" style={{ width: `${w}%` }} />
+                </div>
+              ))}
+              <div className="h-1.5 w-[46px] rounded-[3px] bg-[#BDBDB9]" />
+            </div>
           </div>
-          {copyError ? (
-            <p className="px-2 text-[12px] text-danger">Couldn&apos;t copy the link. Try again.</p>
-          ) : null}
+          <div className="flex flex-col gap-1">
+            <span className="font-semibold">Preview</span>
+            <span className="text-[12px] text-[#3A3F42]">“Your home is {progress}% built.”</span>
+            <span className="text-[12px] text-[#3A3F42]">Expected handover: {handover}</span>
+          </div>
         </div>
 
-        {active ? (
-          <div className="flex items-center gap-3.5">
-            <div
-              aria-hidden
-              className="box-border flex h-[150px] w-24 flex-col gap-1.5 rounded-[16px] border-[1.5px] border-[#d3d5d5] bg-[#f0f5f5] p-2"
-            >
-              <div className="h-[34px] rounded-[8px] bg-[#D3D3D0]" />
-              <div className="h-1.5 w-[62px] rounded-[3px] bg-[#8A8F92]" />
-              <div className="h-1.5 w-[46px] rounded-[3px] bg-[#BDBDB9]" />
-              <div className="ml-1.5 flex-auto border-l-2 border-[#BDBDB9]" />
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="font-semibold">Preview</span>
-              <span className="text-[12px] text-[#3A3F42]">“Your home is {progress}% built.”</span>
-              <a
-                href="#"
-                target="_blank"
-                rel="noreferrer"
-                className="text-[12px] text-[#375a5e] underline hover:text-[#172a2c]"
-              >
-                Open client view
-              </a>
-            </div>
-          </div>
-        ) : null}
+        <a
+          href={CLIENT_TIMELINE_PDF}
+          download
+          className="inline-flex items-center justify-center gap-2 self-end rounded-full bg-teal-800 px-[18px] py-[11px] text-[13px] leading-[1.45] font-semibold text-white no-underline hover:bg-teal-900"
+        >
+          <Download aria-hidden className="size-4" strokeWidth={2} />
+          Download PDF
+        </a>
       </DialogPrimitive.Popup>
     </DialogPortal>
   );

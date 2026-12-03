@@ -6,4 +6,6 @@ export const ROUTES = {
   procurement: '/procurement',
   schedule: '/schedule',
   chat: '/chat',
+  procurementExport: '/procurement/export', // .xlsx download (route handler)
+  clientTimeline: '/client-timeline', // client progress PDF download (route handler)
 };

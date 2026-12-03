@@ -40,7 +40,6 @@ export type DashboardView = {
   overallProgress: number;
   comingUp: ComingUpItem[];
   delays: { label: string; amount: string }[];
-  share: { url: string };
 };
 
 /** Tasks and orders this many days past the status date show under Coming up. */
@@ -152,7 +151,6 @@ export function buildDashboardView({ record, schedule, dashboard }: ProjectBundl
     overallProgress,
     comingUp,
     delays,
-    share: { url: `bunyan.app/t/${record.id}` },
   };
 }
 

@@ -135,7 +135,7 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
     <>
       <div className={`bn-root ${v.themeClass} ${fontClass} min-h-[1560px] box-border p-[16px] flex flex-wrap gap-[24px] bg-[#f5f5f2] [background-image:radial-gradient(900px_640px_at_88%_780px,_rgba(242,226,210,0.55),_rgba(242,226,210,0)_70%),_linear-gradient(180deg,_#172a2c_0px,_#2b4a4e_200px,_#5f8689_380px,_#b3c9ca_560px,_#e6eeed_760px,_#f5f5f2_1000px)] text-[#14262A] [font-family:var(--bn-font-plex),_system-ui,_sans-serif] text-[13px] leading-[1.45] [font-variant-numeric:tabular-nums] bn-color-14262a`}>
         {/* ICON RAIL */}
-        <aside className="flex-[1_1_72px] box-border p-[14px_0] [border:1.5px_solid_rgba(255,255,255,0.4)] rounded-[40px] bg-[rgba(255,255,255,0.22)] [backdrop-filter:blur(16px)] [-webkit-backdrop-filter:blur(16px)] flex flex-col items-center gap-[12px] bn-background-ffffff38">
+        <aside className="rail-animate flex-[1_1_72px] box-border p-[14px_0] [border:1.5px_solid_rgba(255,255,255,0.4)] rounded-[40px] bg-[rgba(255,255,255,0.22)] [backdrop-filter:blur(16px)] [-webkit-backdrop-filter:blur(16px)] flex flex-col items-center gap-[12px] bn-background-ffffff38">
           <div className="w-[46px] h-[46px] rounded-[50%] [background:linear-gradient(160deg,_#87a3a6,_#375a5e)] [border:1.5px_solid_rgba(255,255,255,0.55)] box-border flex items-center justify-center text-[#FFFFFF] [font-family:var(--bn-font-alexandria),_sans-serif] font-bold text-[20px]" aria-label="Bunyan">
             <img className="h-[24px] w-[auto] block" src={LOGO_SRC} alt="Bunyan" />
           </div>
@@ -177,11 +177,11 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
             </a>
           </nav>
           <div className="[flex:1_1_auto]" />
-          <Link className="w-[44px] h-[44px] rounded-[50%] [border:1.5px_dashed_#8A8F92] bg-[#FFFFFF] box-border flex items-center justify-center text-[#1D3336] bn-color-1d3336 bn-background-ffffff bn-any-8a8f92" href={ROUTES.dashboard} aria-label="Share client timeline">
+          <a className="w-[44px] h-[44px] rounded-[50%] [border:1.5px_dashed_#8A8F92] bg-[#FFFFFF] box-border flex items-center justify-center text-[#1D3336] bn-color-1d3336 bn-background-ffffff bn-any-8a8f92" href={ROUTES.clientTimeline} download title="Download a progress PDF to share with the client" aria-label="Share client timeline">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
               <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
             </svg>
-          </Link>
+          </a>
           <a className="w-[44px] h-[44px] rounded-[50%] bg-[#dce7e8] flex items-center justify-center text-[#1D3336] bn-color-1d3336 bn-background-dce7e8" href="#" aria-label="Settings">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
@@ -214,12 +214,14 @@ export default function ProcurementPage({ fontClass = '', live = null }) {
                 </svg>
               </span>
             </button>
-            <button className="bn-color-14262a bn-background-ffffff" type="button" style={{ "display": "flex", "alignItems": "center", "gap": "8px", "padding": "12px 20px", "border": "none", "borderRadius": "999px", "background": "#FFFFFF", "color": "#14262A", "boxShadow": "0 6px 18px rgba(23,42,44,0.18)", "font": "inherit", "fontWeight": "600", "cursor": "pointer", "minHeight": "46px" }}>
+            {/* Downloads the open project's materials list (.xlsx) from src/app/procurement/export.
+                With no backend the page shows sample data, so there is nothing real to export. */}
+            <a className="bn-color-14262a bn-background-ffffff" href={live ? ROUTES.procurementExport : undefined} download={live ? true : undefined} aria-disabled={live ? undefined : true} title={live ? 'Download the materials list as an Excel file' : 'Start the backend to export the materials list'} style={{ "display": "flex", "alignItems": "center", "gap": "8px", "padding": "12px 20px", "border": "none", "borderRadius": "999px", "background": "#FFFFFF", "color": "#14262A", "boxShadow": "0 6px 18px rgba(23,42,44,0.18)", "font": "inherit", "fontWeight": "600", "cursor": live ? "pointer" : "not-allowed", "opacity": live ? 1 : 0.6, "minHeight": "46px", "boxSizing": "border-box", "textDecoration": "none" }}>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
               </svg>
               Export to Excel
-            </button>
+            </a>
             <span className="w-[46px] h-[46px] rounded-[50%] [border:1.5px_solid_rgba(255,255,255,0.7)] [background:linear-gradient(160deg,_#698f93,_#284346)] box-border flex items-center justify-center text-[#FFFFFF] [font-family:var(--bn-font-alexandria),_sans-serif] font-semibold text-[14px]" aria-label="Signed in: Eng. Sara M." />
           </div>
           {/* greeting */}

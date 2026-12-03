@@ -322,3 +322,92 @@
   border: 1.5px dashed var(--warning-border);
   border-radius: 14px;
 }
+
+/* ---- Side rail entrance ----
+   The rail glides in from the left, then its buttons pop in one after
+   another, top to bottom. Used by the shared IconRail and by the rails of
+   the To-do, Procurement and Schedule pages (class "rail-animate"). */
+@keyframes rail-glide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-28px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rail-item-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.rail-animate {
+  animation: rail-glide-in 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* every item except the page-links group and the spacer pops in */
+.rail-animate > :not(nav, :empty),
+.rail-animate > nav > * {
+  animation: rail-item-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: var(--rail-delay, 120ms);
+}
+
+.rail-animate > :nth-child(1) { --rail-delay: 120ms; }
+.rail-animate > :nth-child(2) { --rail-delay: 170ms; }
+.rail-animate > :nth-child(3) { --rail-delay: 220ms; }
+.rail-animate > :nth-child(4) { --rail-delay: 260ms; }
+.rail-animate > nav > :nth-child(1) { --rail-delay: 290ms; }
+.rail-animate > nav > :nth-child(2) { --rail-delay: 340ms; }
+.rail-animate > nav > :nth-child(3) { --rail-delay: 390ms; }
+.rail-animate > nav > :nth-child(4) { --rail-delay: 440ms; }
+.rail-animate > nav > :nth-child(5) { --rail-delay: 490ms; }
+.rail-animate > nav > :nth-child(6) { --rail-delay: 540ms; }
+.rail-animate > :nth-last-child(2) { --rail-delay: 560ms; }
+.rail-animate > :nth-last-child(1) { --rail-delay: 600ms; }
+
+/* the entrance plays once per tab: after that <html data-rail="seen"> is set
+   (src/components/shell/rail-entrance-once.tsx) and the rail just shows */
+html[data-rail="seen"] .rail-animate,
+html[data-rail="seen"] .rail-animate > *,
+html[data-rail="seen"] .rail-animate > nav > * {
+  animation: none;
+}
+
+/* hover and press: a small springy lift */
+.rail-animate :is(a, button):not(:disabled) {
+  transition-property: scale, background-color, color, box-shadow;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rail-animate :is(a, button):not(:disabled):hover {
+  scale: 1.08;
+  box-shadow: 0 6px 16px rgba(23, 42, 44, 0.18);
+}
+.rail-animate :is(a, button):not(:disabled):active {
+  scale: 0.94;
+  transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-animate,
+  .rail-animate > *,
+  .rail-animate > nav > * {
+    animation: none;
+  }
+  .rail-animate :is(a, button):not(:disabled):hover,
+  .rail-animate :is(a, button):not(:disabled):active {
+    scale: none;
+  }
+}

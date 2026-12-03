@@ -37,7 +37,7 @@ export default async function DashboardPage() {
   const dashboard = buildDashboardView(result.bundle);
 
   return (
-    <ShareDialogRoot url={dashboard.share.url} progress={dashboard.overallProgress}>
+    <ShareDialogRoot progress={dashboard.overallProgress} handover={dashboard.forecast.handover}>
       <ProjectShell
         current="dashboard"
         projectName={dashboard.projectName}

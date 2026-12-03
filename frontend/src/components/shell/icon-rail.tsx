@@ -63,7 +63,7 @@ export function IconRail({ current, projectPagesDisabled = false, action }: Icon
   const pagesDisabled = projectPagesDisabled && !isChat;
 
   return (
-    <aside className="glass-rail dark:border-white/10 dark:bg-[rgba(23,27,29,0.55)] flex flex-[0_0_72px] flex-col items-center gap-3 py-3.5">
+    <aside className="rail-animate glass-rail dark:border-white/10 dark:bg-[rgba(23,27,29,0.55)] flex flex-[0_0_72px] flex-col items-center gap-3 py-3.5">
       <BrandMark variant="rail" />
 
       {visibleTopLinks.map((link) => {

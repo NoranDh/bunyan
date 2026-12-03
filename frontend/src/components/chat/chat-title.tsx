@@ -14,12 +14,11 @@ export function ChatTitle() {
         </Link>
         <div className="flex items-center gap-3.5">
           <h1 className="font-display text-[40px] leading-[1.15] font-medium text-[#F5F5F2]">
-            New project
+            Ask about your project
           </h1>
         </div>
         <p className="text-[15px] text-teal-50">
-          Tell the assistant about the house. It builds the to-do list, materials and schedule from
-          what you share.
+          Ask the assistant about costs, materials, the schedule or permits.
         </p>
       </div>
     </div>

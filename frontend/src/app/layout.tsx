@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Alexandria, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { RailEntranceOnce } from "@/components/shell/rail-entrance-once";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
@@ -25,6 +26,10 @@ export const metadata: Metadata = {
 
 const themeScript = `try{if(localStorage.getItem("bunyan-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
 
+// The side rail's entrance plays once per tab. Once it has played (see RailEntranceOnce),
+// mark the page before first paint so reloads and later pages don't replay it.
+const railScript = `try{if(sessionStorage.getItem("bunyan-rail-seen"))document.documentElement.dataset.rail="seen"}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -35,8 +40,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Apply the saved theme before first paint so dark screens don't flash light. */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: railScript }} />
       </head>
       <body className="min-h-full flex flex-col">
+        <RailEntranceOnce />
         <TooltipProvider>{children}</TooltipProvider>
       </body>
     </html>
