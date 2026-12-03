@@ -1,0 +1,212 @@
+/* Bunyan project pages (To-do, Procurement, Schedule).
+   Import this from your Tailwind entry file (e.g. app/globals.css), after
+   @import "tailwindcss". Everything sits in the base layer, so Tailwind
+   utilities in the components still win, exactly like inline styles did. */
+
+@layer base {
+  /* Tailwind's preflight changes box-sizing, margins, borders, button and
+     svg defaults. The design was measured on browser defaults, so undo
+     preflight inside Bunyan pages only. These rules sit in the base layer,
+     so every Tailwind utility in the components still overrides them. */
+  :where(.bn-root, .bn-root *, .bn-root ::before, .bn-root ::after) {
+    box-sizing: revert;
+    margin: revert;
+    padding: revert;
+    border: revert;
+  }
+  .bn-root :is(img, svg, video, canvas) {
+    display: revert;
+    vertical-align: revert;
+  }
+  .bn-root :is(img, video) {
+    max-width: revert;
+    height: revert;
+  }
+  .bn-root :is(button, input, select, optgroup, textarea) {
+    font: revert;
+    font-feature-settings: revert;
+    font-variation-settings: revert;
+    letter-spacing: revert;
+    color: revert;
+    border-radius: revert;
+    background-color: revert;
+    background-image: revert;
+    opacity: revert;
+    appearance: revert;
+    text-transform: revert;
+  }
+  .bn-root a {
+    text-decoration: revert;
+  }
+  .bn-root :is(b, strong) {
+    font-weight: revert;
+  }
+
+  /* ---- copied from the design (dark theme and link colours) ---- */
+  :where(.bn-root) a {
+    color:#375a5e;
+  }
+  :where(.bn-root) a:hover {
+    color:#172a2c;
+  }
+  .bn-root.dark {
+    color:#f5f5f2 !important;
+    background-color:#080a0b !important;
+    background-image:radial-gradient(900px 640px at 88% 780px, rgba(105,143,147,0.18), rgba(105,143,147,0) 70%),linear-gradient(180deg,#0f1c1e 0px,#16282b 260px,#0e1517 700px,#080a0b 1000px) !important;
+  }
+  .bn-root.dark input,
+  .bn-root.dark textarea {
+    color:#f5f5f2;
+  }
+  .bn-root.dark a {
+    color:#a7babb;
+  }
+  .bn-root.dark .bn-any-ffffff94 {
+    background:linear-gradient(155deg,rgba(40,48,52,0.72),rgba(23,27,29,0.52)) !important;
+    border-color:rgba(255,255,255,0.09) !important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),0 18px 40px rgba(0,0,0,0.38) !important;
+  }
+  .bn-root.dark .bn-background-ffffff38 {
+    background:rgba(23,27,29,0.55) !important;
+    border-color:rgba(255,255,255,0.10) !important;
+  }
+  .bn-root.dark .bn-background-ffffffeb {
+    background:rgba(32,38,42,0.92) !important;
+    border-color:rgba(255,255,255,0.12) !important;
+    color:#f5f5f2 !important;
+  }
+  .bn-root.dark .bn-color-1d3336,
+  .bn-root.dark .bn-color-14262a,
+  .bn-root.dark .bn-color-3a3f42 {
+    color:#f5f5f2 !important;
+  }
+  .bn-root.dark .bn-color-3f4649 {
+    color:#a3aaad !important;
+  }
+  .bn-root.dark .bn-color-284346 {
+    color:#c2d3d4 !important;
+  }
+  .bn-root.dark .bn-background-ffffff {
+    background-color:#20262a !important;
+  }
+  .bn-root.dark .bn-background-dce7e8 {
+    background-color:#172a2c !important;
+    color:#c2d3d4;
+  }
+  .bn-root.dark .bn-background-e6eeee,
+  .bn-root.dark .bn-background-f0f5f5,
+  .bn-root.dark .bn-background-f2f6f6,
+  .bn-root.dark .bn-background-eaf1f1,
+  .bn-root.dark .bn-background-f5f5f2 {
+    background-color:#151b1d !important;
+  }
+  .bn-root.dark .bn-background-fdf6f5 {
+    background-color:#2a1715 !important;
+  }
+  .bn-root.dark .bn-any-d3d5d5,
+  .bn-root.dark .bn-any-d6dfdf,
+  .bn-root.dark .bn-any-bdbdb9,
+  .bn-root.dark .bn-any-e0e8e8,
+  .bn-root.dark .bn-any-e3eaea,
+  .bn-root.dark .bn-any-d3dcdc,
+  .bn-root.dark .bn-any-dde6e6,
+  .bn-root.dark .bn-any-e6eeee,
+  .bn-root.dark .bn-any-8a8f92 {
+    border-color:#2e3538 !important;
+  }
+  .bn-root.dark .bn-background-1d3336 {
+    background:#87a3a6 !important;
+    color:#080a0b !important;
+    border-color:#87a3a6 !important;
+  }
+  .bn-root.dark .bn-background-ecf4ef {
+    background:#15271c !important;
+    color:#7dbf96 !important;
+  }
+  .bn-root.dark .bn-background-faf3e3 {
+    background:#2a2112 !important;
+    color:#e0b25c !important;
+  }
+  .bn-root.dark .bn-background-fbedeb {
+    background:#2e1614 !important;
+    color:#eb8c82 !important;
+  }
+  .bn-root.dark .bn-background-e1eaf3 {
+    background:#142030 !important;
+    color:#8db4db !important;
+  }
+  .bn-root.dark .bn-background-f8efe6 {
+    background:#2a1d13 !important;
+    color:#d9a57c !important;
+  }
+  .bn-root.dark .bn-color-b4443a {
+    color:#eb8c82 !important;
+  }
+  .bn-root.dark .bn-color-96603a {
+    color:#d9a57c !important;
+  }
+  .bn-root.dark .bn-color-8f6210 {
+    color:#e0b25c !important;
+  }
+  .bn-root.dark .bn-color-3e7a57 {
+    color:#7dbf96 !important;
+  }
+  .bn-root.dark .bn-color-3a6896 {
+    color:#8db4db !important;
+  }
+  .bn-root.dark .bn-color-477176 {
+    color:#87a3a6 !important;
+  }
+  .bn-root.dark .bn-color-5f676a,
+  .bn-root.dark .bn-color-8a8f92,
+  .bn-root.dark .bn-color-3f4649 {
+    color:#a3aaad !important;
+  }
+  .bn-root.dark [stroke="#5F676A"] {
+    stroke:#a3aaad;
+  }
+  .bn-root.dark [fill="#1D3336"] {
+    fill:#c2d3d4;
+  }
+  .bn-root.dark [stroke="#1D3336"] {
+    stroke:#a7babb;
+  }
+  .bn-root.dark .bn-background-d6dfdf,
+  .bn-root.dark .bn-background-bdbdb9,
+  .bn-root.dark .bn-background-e6e6e2,
+  .bn-root.dark .bn-background-e6e6e3,
+  .bn-root.dark .bn-background-d3d3d0 {
+    background-color:#2a3134 !important;
+  }
+  .bn-root.dark input::placeholder,
+  .bn-root.dark textarea::placeholder {
+    color:#8a9093;
+    opacity:1;
+  }
+  .bn-root.dark button,
+  .bn-root.dark select {
+    color:#f5f5f2;
+  }
+  .bn-root.dark .bn-color-3f4649 {
+    color:#a3aaad !important;
+  }
+  .bn-root input::placeholder,
+  .bn-root textarea::placeholder {
+    color:#5F676A;
+    opacity:1;
+  }
+  .bn-root.dark .bn-color-0f1c1e {
+    color:#e8ecec !important;
+  }
+  .bn-root.dark .bn-color-5f676a,
+  .bn-root.dark .bn-color-3f4649 {
+    color:#a3aaad !important;
+  }
+}
+
+/* Fonts: reuse the Alexandria + IBM Plex Sans Arabic faces that src/app/layout.tsx
+   already loads (same weights), instead of loading them a second time. */
+.bn-root {
+  --bn-font-alexandria: var(--font-alexandria);
+  --bn-font-plex: var(--font-plex-arabic);
+}

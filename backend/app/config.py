@@ -26,6 +26,8 @@ class Settings:
     gcp_region: str
     upload_bucket: str | None
     cors_origins: tuple[str, ...]
+    mongodb_uri: str | None  # set = MongoDB (Atlas); unset = in-memory or Firestore
+    mongodb_db: str
 
 
 def load_settings() -> Settings:
@@ -40,6 +42,8 @@ def load_settings() -> Settings:
         gcp_region=os.environ.get("GCP_REGION", "me-central2"),
         upload_bucket=os.environ.get("UPLOAD_BUCKET"),
         cors_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
+        mongodb_uri=os.environ.get("MONGODB_URI") or None,
+        mongodb_db=os.environ.get("MONGODB_DB", "bunyan"),
     )
 
 
