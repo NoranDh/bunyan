@@ -1,3 +1,4 @@
+import type { ChangeType, Commitment, Payment } from "./api";
 import {
   displayName,
   formatDay,
@@ -26,6 +27,36 @@ export type PhaseView = {
   progress: number;
 };
 
+/** Money figures from the backend's control engine (all SAR, excl. VAT). */
+export type MoneyView = {
+  budget: number;
+  workPackages: number;
+  approvedChanges: number;
+  riskForecast: number;
+  forecastFinal: number;
+  /** budget − forecast; positive = under budget. */
+  vsBudget: number;
+  paid: number;
+  committed: number;
+  remaining: number;
+  contingencyStart: number;
+  contingencyLeft: number;
+};
+
+export type ChangeView = {
+  id: string;
+  month: number;
+  type: ChangeType;
+  title: string;
+  cost: number;
+  days: number;
+  approvedBy: "engineer" | "owner" | null;
+  forecast: boolean;
+  taskName: string | null;
+  /** Contingency left after this change, from the backend's ledger (null when it has no cost). */
+  contingencyAfter: number | null;
+};
+
 export type DashboardView = {
   projectId: string;
   projectName: string;
@@ -40,7 +71,20 @@ export type DashboardView = {
   overallProgress: number;
   comingUp: ComingUpItem[];
   delays: { label: string; amount: string }[];
+  money: MoneyView;
+  payments: Payment[];
+  commitments: Commitment[];
+  changes: ChangeView[];
+  /** Tasks a change can affect (for the Log a change form). */
+  taskOptions: { id: string; name: string }[];
+  /** The project month at the status date; new payments and changes default to it. */
+  month: number;
 };
+
+/** Month number (0 = pre-construction) that a project day falls in. */
+export function monthOfDay(day: number) {
+  return Math.max(0, Math.floor((day - 1) / (365.25 / 12)));
+}
 
 /** Tasks and orders this many days past the status date show under Coming up. */
 export const LOOKAHEAD_DAYS = 30;
@@ -130,6 +174,32 @@ export function buildDashboardView({ record, schedule, dashboard }: ProjectBundl
       : []),
   ];
 
+  // Change log. The backend's contingency ledger lists every change with a cost, in month
+  // order, so walking the changes in that same order pairs each one with its balance.
+  const names = new Map(schedule.tasks.map((t) => [t.id, t.name]));
+  const ledger = [...dashboard.contingency_ledger];
+  const after = new Map<string, number>();
+  for (const change of [...dashboard.change_log].sort((a, b) => a.month - b.month)) {
+    if (change.cost_sar > 0) {
+      const entry = ledger.shift();
+      if (entry) after.set(change.id, entry.balance_after_sar);
+    }
+  }
+  const changes: ChangeView[] = dashboard.change_log
+    .map((c) => ({
+      id: c.id,
+      month: c.month,
+      type: c.type,
+      title: c.title,
+      cost: c.cost_sar,
+      days: c.days,
+      approvedBy: c.approved_by,
+      forecast: c.forecast,
+      taskName: c.affects_task_id ? (names.get(c.affects_task_id) ?? c.affects_task_id) : null,
+      contingencyAfter: after.get(c.id) ?? null,
+    }))
+    .reverse();
+
   const overallProgress = Math.round(dashboard.actual_progress_pct);
   const accepted = record.budget.status === "accepted";
 
@@ -151,6 +221,26 @@ export function buildDashboardView({ record, schedule, dashboard }: ProjectBundl
     overallProgress,
     comingUp,
     delays,
+    money: {
+      budget: dashboard.budget_excl_vat_sar,
+      workPackages: dashboard.work_packages_baseline_sar,
+      approvedChanges: dashboard.approved_changes_sar,
+      riskForecast: dashboard.risk_forecast_sar,
+      forecastFinal: dashboard.forecast_final_cost_sar,
+      vsBudget: dashboard.forecast_vs_budget_sar,
+      paid: dashboard.paid_sar,
+      committed: dashboard.committed_unpaid_sar,
+      remaining: dashboard.remaining_uncommitted_sar,
+      contingencyStart: dashboard.contingency_start_sar,
+      contingencyLeft: dashboard.contingency_left_sar,
+    },
+    payments: [...(record.payments ?? [])].reverse(),
+    commitments: [...(record.commitments ?? [])].reverse(),
+    changes,
+    taskOptions: schedule.tasks
+      .filter((t) => t.type !== "milestone")
+      .map((t) => ({ id: t.id, name: t.name })),
+    month: monthOfDay(today),
   };
 }
 

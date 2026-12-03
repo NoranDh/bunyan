@@ -9,6 +9,7 @@ import { Fragment, useState } from 'react';
 import Link from 'next/link';
 import { sx } from './sx';
 import { ROUTES } from './routes';
+import { ApprovePlanButton } from './approve-plan-button';
 import { useTheme } from '@/lib/theme';
 import { LOGO_SRC } from './assets';
 import { Chip, matches, MenuSelect, NoMatches, ProjectSwitcher } from './controls';
@@ -264,9 +265,7 @@ export default function TodoPage({ fontClass = '', live = null, projects = [], c
                 </svg>
               </span>
             </button>
-            <Link className="flex items-center p-[12px_20px] rounded-[999px] bg-[#FFFFFF] text-[#14262A] [box-shadow:0_6px_18px_rgba(23,42,44,0.18)] no-underline font-semibold min-h-[46px] box-border bn-color-14262a bn-background-ffffff" href={ROUTES.schedule}>
-              Approve & send to schedule ({v.count})
-            </Link>
+            <ApprovePlanButton projectId={live?.projectId} budgetStatus={live?.budgetStatus} count={v.count} href={ROUTES.schedule} className="flex items-center p-[12px_20px] rounded-[999px] bg-[#FFFFFF] text-[#14262A] [box-shadow:0_6px_18px_rgba(23,42,44,0.18)] no-underline font-semibold min-h-[46px] box-border bn-color-14262a bn-background-ffffff" />
             <span className="w-[46px] h-[46px] rounded-[50%] [border:1.5px_solid_rgba(255,255,255,0.7)] [background:linear-gradient(160deg,_#698f93,_#284346)] box-border flex items-center justify-center text-[#FFFFFF] [font-family:var(--bn-font-alexandria),_sans-serif] font-semibold text-[14px]" aria-label="Signed in: Eng. Sara M." />
           </div>
           {/* greeting */}

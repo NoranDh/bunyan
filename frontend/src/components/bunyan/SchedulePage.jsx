@@ -12,6 +12,7 @@ import { ROUTES } from './routes';
 import { useTheme } from '@/lib/theme';
 import { LOGO_SRC } from './assets';
 import { matches, MenuSelect, NoMatches, ProjectSwitcher } from './controls';
+import { ProgressEditor } from './progress-editor';
 
 const INITIAL_STATE = { dark: false, crit: false, base: true, zoom: 'M', phase: 'All', q: '' };
 
@@ -79,7 +80,7 @@ function renderVals(state, setState, live) {
     group(filtering ? shownT.length + ' of ' + T.length + ' tasks' : T.length + ' tasks', 'Sorted by phase', false);
     const pos = {};
     const actualOverride = live ? {} : { 'Site clearance & excavation': ['06-07', '06-18'], 'Backfill & compaction': ['07-26', '08-01'], 'Ground floor blockwork': ['09-10', '10-17'], 'Roof slab & beams': ['10-14', null], 'Staircase': ['10-03', null] };
-    shownT.forEach(([name, pi, s, e, pct, owner, isCrit, bs, be]) => {
+    shownT.forEach(([name, pi, s, e, pct, owner, isCrit, bs, be, id]) => {
       const act = actualOverride[name] || (pct === 100 ? [s, e] : pct > 0 ? [s, null] : [null, null]);
       const sd = day(s), ed = day(e) + 1;
       const overdue = ed <= todayD && pct < 100;
@@ -94,7 +95,7 @@ function renderVals(state, setState, live) {
       const flag = overdue ? 'Overdue' : atRisk ? 'At risk' : pct === 100 ? '✓' : '';
       pos[name] = { row: rows.length, sd, ed };
       rows.push({
-        isGroup: false, isTask: true, name, phase: P[pi], owner,
+        isGroup: false, isTask: true, name, phase: P[pi], owner, taskId: id ?? null, pct,
         startL: lab(s), endL: lab(e), aStartL: act[0] != null ? lab(act[0]) : '—', aEndL: act[1] != null ? lab(act[1]) : '—', dur: String(ed - sd), pctL: pct + '%',
         pctStyle: 'display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; line-height: 1.4; white-space: nowrap; ' + (pct === 100 ? 'background: #ecf4ef; color: #3e7a57; font-weight: 600; border: 1px solid #3e7a57' : 'color: #1D3336; border: 1px solid #a7babb'),
         nameWeight: overdue ? 'font-weight: 600' : '',
@@ -150,6 +151,28 @@ function renderVals(state, setState, live) {
       ? 'padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #fbedeb; color: #b4443a; white-space: nowrap'
       : 'padding: 3px 10px; border-radius: 999px; font-size: 11px; background: #dce7e8; white-space: nowrap';
     const K = live ? live.kpis : null;
+    // Table footer: handover dates and task counts from the same data as the rows above.
+    const counts = { done: 0, running: 0, overdue: 0, notStarted: 0 };
+    let driver = null;
+    T.forEach(([name, , , e, pct, , isCrit]) => {
+      const overdue = day(e) + 1 <= todayD && pct < 100;
+      if (pct >= 100) counts.done++;
+      else if (overdue) { counts.overdue++; if (isCrit && !driver) driver = name; }
+      else if (pct > 0) counts.running++;
+      else counts.notStarted++;
+    });
+    const footer = K ? {
+      planned: K.planned,
+      forecast: K.forecast,
+      chip: K.forecastLate ? K.forecastChip.replace('days', 'days late') : 'On plan',
+      late: K.forecastLate,
+      note: driver ? `Driven by ${driver} (overdue) on the critical path` : K.forecastLate ? 'Approved changes pushed the critical path' : 'Critical path on plan',
+      counts: `${counts.done} done · ${counts.running} in progress · ${counts.overdue} overdue · ${counts.notStarted} not started`
+    } : {
+      planned: '31 Mar 2027', forecast: '14 Apr 2027', chip: '+14 days late', late: true,
+      note: 'Driven by Roof slab & beams (overdue) on the critical path',
+      counts: '13 done · 3 in progress · 2 overdue · 18 not started'
+    };
     const kpis = K ? [
       { icon: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4', label: 'Planned handover', value: K.planned, sub: 'baseline plan', chip: K.plannedChip, chipStyle: chipS(false) },
       { icon: 'M5 21V4h11l-2 4 2 4H5', label: 'Forecast handover', value: K.forecast, sub: 'from critical path', chip: K.forecastChip, chipStyle: chipS(K.forecastLate) },
@@ -186,7 +209,7 @@ function renderVals(state, setState, live) {
       none: !shownT.length,
       reset: () => setState({ phase: 'All', q: '' })
     };
-    return { ...theme, ...info, phaseOptions, search,
+    return { ...theme, ...info, phaseOptions, search, footer,
       rows, months, monthLines, arrows, kpis,
       svgH: rows.length * RH,
       arrowW: crit ? 2 : 1,
@@ -500,9 +523,7 @@ export default function SchedulePage({ fontClass = '', live = null, projects = [
                             </span>
                             {' '}
                             <span className="flex items-center gap-[6px]">
-                              <span {...sx(r.pctStyle)}>
-                                {r.pctL}
-                              </span>
+                              <ProgressEditor projectId={live?.projectId} taskId={r.taskId} taskName={r.name} pct={r.pct} pillProps={sx(r.pctStyle)} />
                             </span>
                             {' '}
                             <span className="w-[26px] h-[26px] rounded-[50%] bg-[#dce7e8] flex items-center justify-center text-[10px] font-bold text-[#1D3336] bn-color-1d3336 bn-background-dce7e8">
@@ -585,7 +606,7 @@ export default function SchedulePage({ fontClass = '', live = null, projects = [
                     </span>
                     {' '}
                     <b>
-                      31 Mar 2027
+                      {v.footer.planned}
                     </b>
                   </span>
                   <span>
@@ -594,18 +615,18 @@ export default function SchedulePage({ fontClass = '', live = null, projects = [
                     </span>
                     {' '}
                     <b>
-                      14 Apr 2027
+                      {v.footer.forecast}
                     </b>
                   </span>
-                  <span className="p-[4px_12px] rounded-[999px] bg-[#fbedeb] text-[#b4443a] font-semibold bn-background-fbedeb bn-color-b4443a">
-                    +14 days late
+                  <span className={v.footer.late ? 'p-[4px_12px] rounded-[999px] bg-[#fbedeb] text-[#b4443a] font-semibold bn-background-fbedeb bn-color-b4443a' : 'p-[4px_12px] rounded-[999px] bg-[#ecf4ef] text-[#3e7a57] font-semibold bn-background-ecf4ef'}>
+                    {v.footer.chip}
                   </span>
                   <span className="text-[#3A3F42] text-[12px] bn-color-3a3f42">
-                    Driven by Roof slab & beams (overdue) on the critical path
+                    {v.footer.note}
                   </span>
                   <span className="[flex:1_1_auto]" />
                   <span className="text-[#3A3F42] text-[12px] bn-color-3a3f42">
-                    13 done · 3 in progress · 2 overdue · 18 not started
+                    {v.footer.counts}
                   </span>
                 </div>
                 {' '}
@@ -615,7 +636,7 @@ export default function SchedulePage({ fontClass = '', live = null, projects = [
             {' '}
           </section>
           <div className="text-[11px] tracking-[0.06em] uppercase text-[#3F4649] bn-color-3f4649">
-            Click a date or % to edit · drag a bar end to change dates · today line turns amber and overdue bars red in the colour pass
+            Click a task’s % to update its progress · amounts and dates come from the backend
           </div>
         </div>
       </div>

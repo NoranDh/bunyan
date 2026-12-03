@@ -17,6 +17,7 @@ import { BackendError } from "@/components/shell/backend-error";
 import { ProjectShell } from "@/components/shell/project-shell";
 import { buildDashboardView } from "@/lib/dashboard";
 import { loadCurrentProject } from "@/lib/project";
+import { ChangeLogCard, CostControlCard } from "@/components/dashboard/tracking-cards";
 
 export const dynamic = "force-dynamic";
 
@@ -59,8 +60,21 @@ export default async function DashboardPage() {
               <BudgetCard budget={dashboard.budget} spent={dashboard.spent} />
               <ForecastCard forecast={dashboard.forecast} />
             </div>
+            <CostControlCard
+              projectId={dashboard.projectId}
+              money={dashboard.money}
+              payments={dashboard.payments}
+              commitments={dashboard.commitments}
+              month={dashboard.month}
+            />
             <BudgetByPhaseCard phases={dashboard.phases} />
             <ComingUpCard items={dashboard.comingUp} />
+            <ChangeLogCard
+              projectId={dashboard.projectId}
+              changes={dashboard.changes}
+              taskOptions={dashboard.taskOptions}
+              month={dashboard.month}
+            />
             <div className="text-[11px] leading-4 tracking-[0.66px] text-[#3F4649] uppercase dark:text-[#a3aaad]">
               Estimate — requires review by a licensed engineering office · amounts excl. VAT
             </div>

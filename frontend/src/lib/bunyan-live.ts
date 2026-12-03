@@ -71,6 +71,7 @@ export function scheduleLive(bundle: ProjectBundle) {
       t.is_critical ? 1 : 0,
       slipped ? t.baseline_start_day : undefined,
       slipped ? Math.max(t.baseline_start_day, t.baseline_end_day - 1) : undefined,
+      t.id, // used to save progress from the % pill
     ];
   });
   const names = new Map(tasks.map((t) => [t.id, t.name]));
@@ -79,6 +80,7 @@ export function scheduleLive(bundle: ProjectBundle) {
   const baselineMonths = Math.round(schedule.baseline_handover_day / 30.4);
 
   return {
+    projectId: record.id,
     projectName: displayName(record.name),
     projectLine: projectLine(bundle),
     start: PROJECT_START_UTC,
@@ -137,6 +139,8 @@ export function todoLive(bundle: ProjectBundle) {
   const input = record.input;
   const count = data.reduce((sum, [, , tasks]) => sum + (tasks as unknown[]).length, 0);
   return {
+    projectId: record.id,
+    budgetStatus: record.budget.status,
     projectName: displayName(record.name),
     projectLine: projectLine(bundle),
     sourceLabel: "From the baseline schedule",
