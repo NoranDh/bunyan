@@ -4,6 +4,7 @@ import {
   House,
   LayoutDashboard,
   List,
+  MessageSquare,
   Package,
   Plus,
   Settings,
@@ -14,7 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand-mark";
 
-type RailPage = "all-projects" | "new-project";
+export type RailPage = "all-projects" | "new-project" | "chat";
 
 type RailLink = {
   label: string;
@@ -35,6 +36,11 @@ const projectPages: RailLink[] = [
   { label: "Schedule", href: "#", icon: Calendar },
 ];
 
+const chatPages: RailLink[] = [
+  ...projectPages,
+  { label: "Chat", href: "/chat", icon: MessageSquare, page: "chat" },
+];
+
 const railButton =
   "size-11 rounded-full border-0 bg-teal-50 text-teal-800 hover:bg-[#cddcdd] disabled:opacity-40";
 const railButtonActive = "bg-teal-800 text-white hover:bg-teal-800";
@@ -49,11 +55,16 @@ type IconRailProps = {
 };
 
 export function IconRail({ current, projectPagesDisabled = false }: IconRailProps) {
+  const isChat = current === "chat";
+  const visibleTopLinks = isChat ? topLinks.slice(0, 1) : topLinks;
+  const pageLinks = isChat ? chatPages : projectPages;
+  const pagesDisabled = projectPagesDisabled && !isChat;
+
   return (
     <aside className="glass-rail flex flex-[0_0_72px] flex-col items-center gap-3 py-3.5">
       <BrandMark variant="rail" />
 
-      {topLinks.map((link) => {
+      {visibleTopLinks.map((link) => {
         const active = link.page === current;
         return (
           <Button
@@ -73,14 +84,14 @@ export function IconRail({ current, projectPagesDisabled = false }: IconRailProp
 
       <nav
         aria-label={
-          projectPagesDisabled
+          pagesDisabled
             ? "Project pages (available after the project is built)"
             : "Project pages"
         }
         className="flex flex-col items-center gap-3"
       >
-        {projectPages.map((link) =>
-          projectPagesDisabled ? (
+        {pageLinks.map((link) =>
+          pagesDisabled ? (
             <Button
               key={link.label}
               disabled
@@ -95,7 +106,8 @@ export function IconRail({ current, projectPagesDisabled = false }: IconRailProp
               nativeButton={false}
               render={<Link href={link.href} />}
               aria-label={link.label}
-              className={railButton}
+              aria-current={link.page === current ? "page" : undefined}
+              className={cn(railButton, link.page === current && railButtonActive)}
             >
               <RailIcon icon={link.icon} />
             </Button>

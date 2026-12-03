@@ -17,20 +17,30 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { projects, user } from "@/lib/data";
+import { cn } from "@/lib/utils";
 import { ThemeSwitch } from "./theme-switch";
 
 type AppHeaderProps = {
   projectName: string;
   searchPlaceholder?: string;
+  variant?: "setup" | "chat";
 };
 
 export function AppHeader({
   projectName,
   searchPlaceholder = "Search projects…",
+  variant = "setup",
 }: AppHeaderProps) {
+  const chat = variant === "chat";
+
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <InputGroup className="box-content h-auto w-auto flex-[0_1_360px] gap-0 rounded-full border-[1.5px] border-white/70 bg-white/92 px-[18px] py-[11px] has-[>[data-align=inline-start]]:[&>input]:pl-3">
+      <InputGroup
+        className={cn(
+          "h-auto w-auto flex-[0_1_360px] gap-0 rounded-full border-[1.5px] border-white/70 bg-white/92 px-[18px] py-[11px] has-[>[data-align=inline-start]]:[&>input]:pl-3",
+          !chat && "box-content"
+        )}
+      >
         <InputGroupAddon className="p-0">
           <svg
             aria-hidden
@@ -47,7 +57,10 @@ export function AppHeader({
         <InputGroupInput
           aria-label="Search"
           placeholder={searchPlaceholder}
-          className="h-auto px-0.5 py-px text-[13px] leading-[1.45] text-ink placeholder:text-muted-foreground md:text-[13px]"
+          className={cn(
+            "h-auto px-0.5 py-px text-[13px] text-ink placeholder:text-muted-foreground md:text-[13px]",
+            chat ? "leading-[normal]" : "leading-[1.45]"
+          )}
         />
       </InputGroup>
 
@@ -56,7 +69,10 @@ export function AppHeader({
           render={
             <Button
               variant="outline"
-              className="h-auto min-h-11 gap-2 rounded-full border-[1.5px] border-white/70 bg-white/92 bg-clip-border px-4 py-2.5 text-[13px] font-normal text-ink hover:bg-white hover:text-ink aria-expanded:bg-white aria-expanded:text-ink"
+              className={cn(
+                "h-auto min-h-11 gap-2 rounded-full border-[1.5px] border-white/70 bg-white/92 bg-clip-border px-4 py-2.5 text-[13px] font-normal text-ink hover:bg-white hover:text-ink aria-expanded:bg-white aria-expanded:text-ink",
+                chat && "leading-[normal]"
+              )}
             />
           }
         >
