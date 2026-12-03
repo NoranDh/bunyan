@@ -7,6 +7,7 @@ Division of labour:
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError
@@ -36,6 +37,19 @@ CHECKLIST: tuple[tuple[str, str, str, str, str], ...] = (
 )
 _KNOWN_KEYS = {key for key, *_ in CHECKLIST}
 _REQUIRED_NUMBERS = ("built_up_area_m2", "plot_area_m2", "floors")
+# Numbers the model returns must appear in the text. Lowercase words that show a document
+# or basement is mentioned; the model's claim alone is not enough.
+_DOC_WORDS: dict[str, tuple[str, ...]] = {
+    "soil_investigation": ("soil", "geotechn", "تربة", "جيوتقني"),
+    "electrical_load_schedule": ("electrical load", "load schedule", "جدول الأحمال", "جدول الاحمال"),
+    "window_door_specs": ("window", "door", "نوافذ", "أبواب", "ابواب"),
+    "structural_drawings": ("structural", "إنشائي", "انشائي"),
+    "mep_drawings": ("mep", "mechanical", "كهروميكانيك"),
+    "building_permit_status": ("permit", "رخصة", "رخصه"),
+    "finish_schedule": ("finish schedule", "finishes schedule", "جدول التشطيب"),
+}
+_BASEMENT_WORDS = ("basement", "قبو", "بدروم", "سرداب")
+_ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 
 
 class ExtractedSpecs(BaseModel):
@@ -56,10 +70,13 @@ class ExtractedSpecs(BaseModel):
 
 
 INTAKE_PROMPT = """You extract building specifications from a Saudi homeowner's description.
-Return only the JSON fields requested. Use null when the text does not say.
-Convert Arabic-Indic digits and spoken amounts (for example "٢٫٧ مليون" = 2700000) to integers.
-Do not estimate or invent values. Put a document key in documents_mentioned only if the text
-says that document already exists. Allowed keys: {keys}.
+Return only the JSON fields requested.
+- Copy each number exactly as the text states it. Never derive a value from another value.
+- Use null for anything the text does not state. Do not guess finish level, basement or city.
+- Set has_basement to true only if the text mentions a basement.
+- Put a document key in documents_mentioned only if the text names that document and says it exists.
+- Convert Arabic-Indic digits and spoken amounts (for example "٢٫٧ مليون" = 2700000) to integers.
+Allowed document keys: {keys}.
 
 Text:
 {text}
@@ -82,6 +99,47 @@ def _mock_intake(text: str) -> ExtractedSpecs:
     return ExtractedSpecs()
 
 
+def _budget_in_text(value: int, plain: str) -> bool:
+    """True if the text states the budget as a full number or as 'N million'."""
+    normalized = plain.replace("٫", ".").replace(",", "").lower()
+    if str(value) in normalized:
+        return True
+    millions = f"{value / 1_000_000:g}"
+    return bool(re.search(rf"(?<![\d.]){re.escape(millions)}(?!\d)", normalized)) and bool(
+        re.search(r"million|مليون", normalized)
+    )
+
+
+def _ground(extracted: ExtractedSpecs, text: str) -> tuple[ExtractedSpecs, list[str]]:
+    """Drop model values the text does not support. Returns the cleaned specs and what was dropped."""
+    plain = text.translate(_ARABIC_DIGITS)
+    numbers = {int(tok) for tok in re.findall(r"\d+", plain)}
+    lowered = plain.lower()
+    dropped: list[str] = []
+    update: dict[str, object] = {}
+
+    for name in ("built_up_area_m2", "plot_area_m2", "floors"):
+        value = getattr(extracted, name)
+        if value is not None and value not in numbers:
+            update[name] = None
+            dropped.append(name)
+
+    if extracted.budget_incl_vat_sar is not None and not _budget_in_text(extracted.budget_incl_vat_sar, plain):
+        update["budget_incl_vat_sar"] = None
+        dropped.append("budget_incl_vat_sar")
+
+    if extracted.has_basement and not any(word in lowered for word in _BASEMENT_WORDS):
+        update["has_basement"] = None
+        dropped.append("has_basement")
+
+    documents = [
+        d for d in extracted.documents_mentioned
+        if d in _KNOWN_KEYS and any(word in lowered for word in _DOC_WORDS.get(d, ()))
+    ]
+    update["documents_mentioned"] = documents
+    return extracted.model_copy(update=update), dropped
+
+
 def run_intake(text: str, llm: GeminiClient, pdf: bytes | None = None) -> IntakeResult:
     extracted = llm.structured(
         prompt=INTAKE_PROMPT.format(keys=sorted(_KNOWN_KEYS), text=text.strip()),
@@ -96,6 +154,9 @@ def run_intake(text: str, llm: GeminiClient, pdf: bytes | None = None) -> Intake
         source = "unavailable"
     else:
         source = "mock" if llm.mode == "mock" else "gemini"
+        extracted, dropped = _ground(extracted, text)
+        if dropped:
+            note = f"Not found in the text, please enter manually: {', '.join(dropped)}."
 
     documents = {d for d in extracted.documents_mentioned if d in _KNOWN_KEYS}
     missing_info = [
@@ -127,7 +188,6 @@ def run_intake(text: str, llm: GeminiClient, pdf: bytes | None = None) -> Intake
                 has_basement=bool(extracted.has_basement),
                 finish_level=extracted.finish_level or "standard",
                 city=extracted.city or "Jeddah",
-                budget_incl_vat_sar=extracted.budget_incl_vat_sar,
             )
             result_estimate = estimate(project_input)
         except (ValidationError, ValueError) as exc:
