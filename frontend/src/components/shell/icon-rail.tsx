@@ -1,59 +1,72 @@
 import Link from "next/link";
 import {
-  Calendar,
-  House,
-  LayoutDashboard,
-  List,
-  Package,
-  Plus,
-  Settings,
-  type LucideIcon,
-} from "lucide-react";
+  CalendarIcon,
+  ChatIcon,
+  DashboardIcon,
+  HomeIcon,
+  ListIcon,
+  PackageIcon,
+  PlusIcon,
+  SettingsIcon,
+  type ShellIcon,
+} from "./shell-icons";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand-mark";
 
-type RailPage = "all-projects" | "new-project";
+export type RailPage = "all-projects" | "new-project" | "chat" | "dashboard";
 
 type RailLink = {
   label: string;
   href: string;
-  icon: LucideIcon;
+  icon: ShellIcon;
   page?: RailPage;
 };
 
 const topLinks: RailLink[] = [
-  { label: "All projects", href: "/", icon: House, page: "all-projects" },
-  { label: "New project", href: "/projects/new", icon: Plus, page: "new-project" },
+  { label: "All projects", href: "/", icon: HomeIcon, page: "all-projects" },
+  { label: "New project", href: "/projects/new", icon: PlusIcon, page: "new-project" },
 ];
 
 const projectPages: RailLink[] = [
-  { label: "Dashboard", href: "#", icon: LayoutDashboard },
-  { label: "To-do list", href: "#", icon: List },
-  { label: "Procurement", href: "#", icon: Package },
-  { label: "Schedule", href: "#", icon: Calendar },
+  { label: "Dashboard", href: "/dashboard", icon: DashboardIcon, page: "dashboard" },
+  { label: "To-do list", href: "/todo", icon: ListIcon },
+  { label: "Procurement", href: "/procurement", icon: PackageIcon },
+  { label: "Schedule", href: "/schedule", icon: CalendarIcon },
+];
+
+const chatPages: RailLink[] = [
+  ...projectPages,
+  { label: "Chat", href: "/chat", icon: ChatIcon, page: "chat" },
 ];
 
 const railButton =
-  "size-11 rounded-full border-0 bg-teal-50 text-teal-800 hover:bg-[#cddcdd] disabled:opacity-40";
-const railButtonActive = "bg-teal-800 text-white hover:bg-teal-800";
+  "size-11 rounded-full border-0 bg-teal-50 text-teal-800 hover:bg-[#cddcdd] disabled:opacity-40 dark:bg-teal-900 dark:text-[#f5f5f2] dark:hover:bg-[#21393c]";
+const railButtonActive =
+  "bg-teal-800 text-white hover:bg-teal-800 dark:bg-[#87a3a6] dark:text-[#080a0b] dark:hover:bg-[#87a3a6]";
 
-function RailIcon({ icon: Icon }: { icon: LucideIcon }) {
-  return <Icon aria-hidden className="size-[18px]" strokeWidth={1.7} />;
+function RailIcon({ icon: Icon }: { icon: ShellIcon }) {
+  return <Icon className="size-[18px]" />;
 }
 
 type IconRailProps = {
   current: RailPage;
   projectPagesDisabled?: boolean;
+  action?: React.ReactNode;
 };
 
-export function IconRail({ current, projectPagesDisabled = false }: IconRailProps) {
+export function IconRail({ current, projectPagesDisabled = false, action }: IconRailProps) {
+  const isChat = current === "chat" || current === "dashboard";
+  const visibleTopLinks = isChat ? topLinks.slice(0, 1) : topLinks;
+  const pageLinks = chatPages;
+  const pagesDisabled = projectPagesDisabled && !isChat;
+
   return (
-    <aside className="glass-rail flex flex-[0_0_72px] flex-col items-center gap-3 py-3.5">
+    <aside className="glass-rail dark:border-white/10 dark:bg-[rgba(23,27,29,0.55)] flex flex-[0_0_72px] flex-col items-center gap-3 py-3.5">
       <BrandMark variant="rail" />
 
-      {topLinks.map((link) => {
+      {visibleTopLinks.map((link) => {
         const active = link.page === current;
         return (
           <Button
@@ -69,18 +82,18 @@ export function IconRail({ current, projectPagesDisabled = false }: IconRailProp
         );
       })}
 
-      <Separator className="bg-[#d6dfdf] data-horizontal:h-[1.5px] data-horizontal:w-7" />
+      <Separator className="bg-[#d6dfdf] dark:bg-[#2a3134] data-horizontal:h-[1.5px] data-horizontal:w-7" />
 
       <nav
         aria-label={
-          projectPagesDisabled
+          pagesDisabled
             ? "Project pages (available after the project is built)"
             : "Project pages"
         }
         className="flex flex-col items-center gap-3"
       >
-        {projectPages.map((link) =>
-          projectPagesDisabled ? (
+        {pageLinks.map((link) =>
+          pagesDisabled ? (
             <Button
               key={link.label}
               disabled
@@ -95,7 +108,8 @@ export function IconRail({ current, projectPagesDisabled = false }: IconRailProp
               nativeButton={false}
               render={<Link href={link.href} />}
               aria-label={link.label}
-              className={railButton}
+              aria-current={link.page === current ? "page" : undefined}
+              className={cn(railButton, link.page === current && railButtonActive)}
             >
               <RailIcon icon={link.icon} />
             </Button>
@@ -105,13 +119,15 @@ export function IconRail({ current, projectPagesDisabled = false }: IconRailProp
 
       <div className="flex-auto" />
 
+      {action}
+
       <Button
         nativeButton={false}
         render={<Link href="#" />}
         aria-label="Settings"
         className={railButton}
       >
-        <RailIcon icon={Settings} />
+        <RailIcon icon={SettingsIcon} />
       </Button>
     </aside>
   );

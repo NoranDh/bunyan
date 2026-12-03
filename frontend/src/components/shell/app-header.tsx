@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Bell, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { BellIcon } from "./shell-icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,20 +18,34 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { projects, user } from "@/lib/data";
+import { cn } from "@/lib/utils";
 import { ThemeSwitch } from "./theme-switch";
 
 type AppHeaderProps = {
   projectName: string;
   searchPlaceholder?: string;
+  variant?: "setup" | "chat" | "dashboard";
+  actions?: React.ReactNode;
 };
 
 export function AppHeader({
   projectName,
   searchPlaceholder = "Search projects…",
+  variant = "setup",
+  actions,
 }: AppHeaderProps) {
+  const chat = variant === "chat";
+  const dashboard = variant === "dashboard";
+
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <InputGroup className="box-content h-auto w-auto flex-[0_1_360px] gap-0 rounded-full border-[1.5px] border-white/70 bg-white/92 px-[18px] py-[11px] has-[>[data-align=inline-start]]:[&>input]:pl-3">
+      <InputGroup
+        className={cn(
+          "h-auto w-auto flex-[0_1_360px] gap-0 rounded-full border-[1.5px] border-white/70 bg-white/92 px-[18px] py-[11px] has-[>[data-align=inline-start]]:[&>input]:pl-3 dark:border-white/12 dark:bg-[rgba(32,38,42,0.92)]",
+          variant === "setup" && "box-content",
+          dashboard && "w-[360px] flex-[0_1_360px] has-[>[data-align=inline-start]]:[&>input]:pl-2.5"
+        )}
+      >
         <InputGroupAddon className="p-0">
           <svg
             aria-hidden
@@ -38,7 +53,7 @@ export function AppHeader({
             fill="none"
             stroke="currentColor"
             strokeWidth={1.8}
-            className="size-[13.85px] text-muted-foreground"
+            className="size-[13.85px] text-muted-foreground dark:text-[#a3aaad]"
           >
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-4-4" />
@@ -47,7 +62,11 @@ export function AppHeader({
         <InputGroupInput
           aria-label="Search"
           placeholder={searchPlaceholder}
-          className="h-auto px-0.5 py-px text-[13px] leading-[1.45] text-ink placeholder:text-muted-foreground md:text-[13px]"
+          className={cn(
+            "h-auto px-0.5 py-px text-[13px] text-ink placeholder:text-muted-foreground md:text-[13px] dark:bg-transparent dark:placeholder:text-[#8a9093]",
+            dashboard && "px-0 py-0",
+            chat ? "leading-[normal]" : "leading-[1.45]"
+          )}
         />
       </InputGroup>
 
@@ -56,7 +75,10 @@ export function AppHeader({
           render={
             <Button
               variant="outline"
-              className="h-auto min-h-11 gap-2 rounded-full border-[1.5px] border-white/70 bg-white/92 bg-clip-border px-4 py-2.5 text-[13px] font-normal text-ink hover:bg-white hover:text-ink aria-expanded:bg-white aria-expanded:text-ink"
+              className={cn(
+                "h-auto min-h-11 gap-2 rounded-full border-[1.5px] border-white/70 bg-white/92 bg-clip-border px-4 py-2.5 text-[13px] font-normal text-ink hover:bg-white hover:text-ink aria-expanded:bg-white aria-expanded:text-ink dark:border-white/12 dark:bg-[rgba(32,38,42,0.92)] dark:hover:bg-[#20262a] dark:aria-expanded:bg-[#20262a]",
+                chat && "leading-[normal]"
+              )}
             />
           }
         >
@@ -83,12 +105,14 @@ export function AppHeader({
       <Button
         variant="secondary"
         aria-label="Notifications"
-        className="size-[46px] rounded-full border-[1.5px] border-[#d3d5d5] bg-teal-50 text-teal-700 hover:bg-[#cddcdd]"
+        className="size-[46px] rounded-full border-[1.5px] border-[#d3d5d5] bg-teal-50 bg-clip-border text-teal-700 hover:bg-[#cddcdd] dark:border-[#2e3538] dark:bg-teal-900 dark:text-[#c2d3d4] dark:hover:bg-[#21393c]"
       >
-        <Bell aria-hidden className="size-[18px]" strokeWidth={1.8} />
+        <BellIcon className="size-[18px]" />
       </Button>
 
       <ThemeSwitch />
+
+      {actions}
 
       <Link href="#" aria-label={`Account: ${user.firstName}`} className="rounded-full">
         <Avatar className="size-[46px] after:hidden">

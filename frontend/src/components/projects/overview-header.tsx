@@ -18,7 +18,7 @@ export function OverviewHeader() {
       <Button
         nativeButton={false}
         render={<Link href="/projects/new" />}
-        className="h-11 gap-2 rounded-full border-0 bg-white px-[22px] text-[14px] leading-[normal] font-semibold text-teal-700 hover:bg-white/90"
+        className="h-11 gap-2 rounded-full border-0 bg-white px-[22px] text-[14px] leading-[normal] font-semibold text-teal-700 hover:bg-white/90 dark:bg-[#20262a] dark:text-[#f5f5f2] dark:hover:bg-[#2a3134]"
       >
         <Plus aria-hidden className="size-[15px]" strokeWidth={2.2} />
         New project

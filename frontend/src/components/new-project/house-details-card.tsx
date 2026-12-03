@@ -137,7 +137,7 @@ export function HouseDetailsCard({ details, onChange }: HouseDetailsCardProps) {
                   id="f-start"
                   variant="outline"
                   className={cn(
-                    "h-11 w-full justify-start bg-clip-border pr-3.5 pl-4 font-display text-[15px] leading-[normal] font-normal text-ink normal-nums hover:bg-white hover:text-ink aria-expanded:bg-white aria-expanded:text-ink",
+                    "h-11 w-full justify-start bg-clip-border pr-3.5 pl-4 font-display text-[15px] leading-[normal] font-normal text-ink normal-nums hover:bg-white hover:text-ink aria-expanded:bg-white aria-expanded:text-ink dark:hover:bg-[#20262a] dark:aria-expanded:bg-[#20262a]",
                     fieldSurface
                   )}
                 />
@@ -190,8 +190,8 @@ export function HouseDetailsCard({ details, onChange }: HouseDetailsCardProps) {
             </ToggleGroupItem>
             <Label
               className={cn(
-                "flex min-h-[38px] items-center gap-1 rounded-full pr-3 pl-3.5 text-[13px] leading-[normal] font-medium text-teal-800 normal-nums",
-                usingCustom && "bg-teal-800 font-semibold text-white"
+                "flex min-h-[38px] items-center gap-1 rounded-full pr-3 pl-3.5 text-[13px] leading-[normal] font-medium text-teal-800 normal-nums dark:text-[#f5f5f2]",
+                usingCustom && "bg-teal-800 font-semibold text-white dark:bg-[#87a3a6] dark:text-[#080a0b]"
               )}
             >
               Custom
@@ -243,7 +243,7 @@ export function HouseDetailsCard({ details, onChange }: HouseDetailsCardProps) {
             placeholder="Describe"
             value={details.other}
             onChange={(event) => onChange({ other: event.target.value })}
-            className="h-auto min-w-0 rounded-none border-0 border-b border-[#d6dfdf] bg-transparent px-0 py-0.5 text-[14px] leading-[normal] text-ink normal-nums focus-visible:border-teal-500 focus-visible:ring-0 md:text-[14px]"
+            className="h-auto min-w-0 rounded-none border-0 border-b border-[#d6dfdf] bg-transparent dark:border-[#2e3538] dark:bg-transparent px-0 py-0.5 text-[14px] leading-[normal] text-ink normal-nums focus-visible:border-teal-500 focus-visible:ring-0 md:text-[14px]"
           />
         </Label>
       </div>

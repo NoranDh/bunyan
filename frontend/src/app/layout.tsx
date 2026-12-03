@@ -13,6 +13,9 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   variable: "--font-plex-arabic",
   subsets: ["latin", "arabic"],
   weight: ["400", "500", "600"],
+  // Match the design: glyphs Plex lacks (e.g. ↗) fall back to system-ui, not an Arial metric clone.
+  fallback: ["system-ui", "sans-serif"],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -20,12 +23,19 @@ export const metadata: Metadata = {
   description: "Plan and control your villa build.",
 };
 
+const themeScript = `try{if(localStorage.getItem("bunyan-theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${alexandria.variable} ${plexArabic.variable} h-full antialiased`}
+      className={`${alexandria.variable} ${plexArabic.variable} h-full`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* Apply the saved theme before first paint so dark screens don't flash light. */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <TooltipProvider>{children}</TooltipProvider>
       </body>

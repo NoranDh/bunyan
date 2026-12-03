@@ -21,8 +21,8 @@ export function NeedsInputCard({ project }: { project: Project }) {
       <div className="relative">
         <Button
           nativeButton={false}
-          render={<Link href="/projects/new" />}
-          className="h-10 rounded-full border-0 bg-white px-5 text-[13px] leading-[normal] font-semibold text-teal-700 hover:bg-white/90"
+          render={<Link href="/chat" />}
+          className="h-10 rounded-full border-0 bg-white px-5 text-[13px] leading-[normal] font-semibold text-teal-700 hover:bg-white/90 dark:bg-[#20262a] dark:text-[#f5f5f2] dark:hover:bg-[#2a3134]"
         >
           Resume chat
         </Button>

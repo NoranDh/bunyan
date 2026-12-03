@@ -1,8 +1,10 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../styles/bunyan.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark mode follows <html data-theme="dark">, set by the theme switch. */
+@custom-variant dark (&:is([data-theme="dark"], [data-theme="dark"] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -255,6 +257,56 @@
   background-image:
     radial-gradient(900px 640px at 88% 780px, rgba(242,226,210,0.55), rgba(242,226,210,0) 70%),
     linear-gradient(180deg, #172A2C 0px, #2B4A4E 200px, #5F8689 380px, #B3C9CA 560px, #E6EEED 760px, #F5F5F2 1000px);
+}
+
+@utility bunyan-backdrop-page-dark {
+  background-color: #080A0B;
+  background-image:
+    radial-gradient(900px 640px at 88% 780px, rgba(105,143,147,0.18), rgba(105,143,147,0) 70%),
+    linear-gradient(180deg, #0F1C1E 0px, #16282B 260px, #0E1517 700px, #080A0B 1000px);
+}
+
+/* Dark values follow the dashboard's dark design (dashboard-dark.html). */
+/* Dark take on bunyan-backdrop (home and chat): the dashboard's dark gradient, with the same
+   three colour glows dimmed so they read on a dark canvas. */
+@utility bunyan-backdrop-dark {
+  background-color: #080A0B;
+  background-image:
+    radial-gradient(circle at 12% 62%, rgba(71,113,118,.24), rgba(71,113,118,0) 26%),
+    radial-gradient(circle at 52% 88%, rgba(105,143,147,.16), rgba(105,143,147,0) 28%),
+    radial-gradient(circle at 90% 70%, rgba(217,165,124,.10), rgba(217,165,124,0) 24%),
+    linear-gradient(180deg, #0F1C1E 0%, #16282B 26%, #0E1517 70%, #080A0B 100%);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #F5F5F2;
+  --ink-muted: #A3AAAD;
+  --track: #151B1D;
+  --track-v1: rgba(255, 255, 255, 0.08);
+  --divider: #2E3538;
+  --divider-v1: #2A3134;
+  --outline: #2E3538;
+  --foreground: #F5F5F2;
+  --muted-foreground: #A3AAAD;
+  --card-foreground: #F5F5F2;
+  --popover: #20262A;
+  --popover-foreground: #F5F5F2;
+  --accent: #2A3134;
+  --accent-foreground: #F5F5F2;
+  --muted: #20262A;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.12);
+  --warning: #E0B25C;
+  --warning-bg: #2A2112;
+  --success: #7DBF96;
+  --success-bg: #15271C;
+  --info: #8DB4DB;
+  --info-bg: #142030;
+  --danger: #EB8C82;
+  --danger-bg: #2E1614;
+  --ai: #D9A57C;
+  --ai-bg: #2A1D13;
 }
 
 @utility ai-tag {
