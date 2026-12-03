@@ -83,7 +83,7 @@ def test_mentioned_document_is_not_flagged() -> None:
         '{"built_up_area_m2": 600, "plot_area_m2": 500, "floors": 2, '
         '"documents_mentioned": ["soil_investigation"]}'
     ])
-    result = run_intake("...", llm)
+    result = run_intake("600 m2 villa on a 500 m2 plot. The soil report is ready.", llm)
     assert "soil_investigation" not in {m.item for m in result.missing_info}
 
 
