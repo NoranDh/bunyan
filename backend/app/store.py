@@ -38,6 +38,29 @@ class MemoryStore:
         self._projects[record.id] = record.model_copy(deep=True)
 
 
+class MongoStore:
+    """MongoDB (Atlas). One document per project, _id = project id."""
+
+    COLLECTION = "projects"
+
+    def __init__(self, uri: str, database: str) -> None:
+        from pymongo import MongoClient  # imported lazily so memory-mode runs need no driver
+
+        client = MongoClient(uri, serverSelectionTimeoutMS=8000)
+        self._projects = client[database][self.COLLECTION]
+
+    def list_projects(self) -> list[ProjectRecord]:
+        return [ProjectRecord.model_validate(doc) for doc in self._projects.find({}, {"_id": 0})]
+
+    def get_project(self, project_id: str) -> ProjectRecord | None:
+        doc = self._projects.find_one({"_id": project_id}, {"_id": 0})
+        return ProjectRecord.model_validate(doc) if doc else None
+
+    def save_project(self, record: ProjectRecord) -> None:
+        doc = record.model_dump(mode="json")
+        self._projects.replace_one({"_id": record.id}, {**doc, "_id": record.id}, upsert=True)
+
+
 class FirestoreStore:
     """Firestore (Native mode). Written against the google-cloud-firestore API, not yet run
     against a live project (no GCP project exists yet)."""
@@ -63,6 +86,8 @@ class FirestoreStore:
 
 @lru_cache(maxsize=1)
 def get_store() -> ProjectStore:
+    if settings.mongodb_uri:
+        return MongoStore(settings.mongodb_uri, settings.mongodb_db)
     if settings.firestore_disabled:
         return MemoryStore()
     return FirestoreStore(project=settings.gcp_project)
