@@ -21,9 +21,6 @@ import {
   finishLevels,
   floorOptions,
   formatStartDate,
-  getFinishLevel,
-  withThousands,
-  DEFAULT_CONTINGENCY_PERCENT,
   type FinishLevel,
   type HouseDetails,
 } from "@/lib/new-project";
@@ -43,11 +40,18 @@ import {
 type HouseDetailsCardProps = {
   details: HouseDetails;
   onChange: (patch: Partial<HouseDetails>) => void;
+  /** From the live estimate: cost per m² before VAT, and the contingency the engine applies. */
+  ratePerM2?: number;
+  contingencyPct?: number;
 };
 
-export function HouseDetailsCard({ details, onChange }: HouseDetailsCardProps) {
+export function HouseDetailsCard({
+  details,
+  onChange,
+  ratePerM2,
+  contingencyPct = 10,
+}: HouseDetailsCardProps) {
   const { filled, total } = filledDetailCount(details);
-  const usingCustom = details.customContingency !== "";
 
   return (
     <SurfaceCard
@@ -59,7 +63,7 @@ export function HouseDetailsCard({ details, onChange }: HouseDetailsCardProps) {
       <SectionHeading
         id="h-details"
         title="House details"
-        description="Sets the quantities, rates, budget check and schedule."
+        description="Sets the quantities, rates, proposed budget and schedule."
         done={filled}
         total={total}
       />
@@ -120,12 +124,12 @@ export function HouseDetailsCard({ details, onChange }: HouseDetailsCardProps) {
           </Select>
         </Field>
 
-        <Field label="Rough budget" htmlFor="f-budget">
+        <Field label="Build time" htmlFor="f-months">
           <UnitField
-            id="f-budget"
-            unit="SAR"
-            value={withThousands(details.budget)}
-            onChange={(value) => onChange({ budget: digitsOnly(value) })}
+            id="f-months"
+            unit="months"
+            value={details.buildMonths}
+            onChange={(value) => onChange({ buildMonths: digitsOnly(value).slice(0, 2) })}
           />
         </Field>
 
@@ -165,7 +169,11 @@ export function HouseDetailsCard({ details, onChange }: HouseDetailsCardProps) {
         <Field
           label="Finish level"
           labelId="l-finish"
-          caption={`${getFinishLevel(details.finishLevel).ratePerM2} SAR per m² at this level`}
+          caption={
+            ratePerM2
+              ? `${ratePerM2.toLocaleString("en-US")} SAR per m² before VAT at this level`
+              : "Rates come from the estimate"
+          }
         >
           <SegmentedControl
             labelId="l-finish"
@@ -176,45 +184,15 @@ export function HouseDetailsCard({ details, onChange }: HouseDetailsCardProps) {
         </Field>
 
         <Field label="Contingency" labelId="l-contingency" caption="Kept aside for surprises on site">
-          <ToggleGroup
-            aria-labelledby="l-contingency"
-            spacing={0.5}
-            value={usingCustom ? [] : ["default"]}
-            onValueChange={(next) => {
-              if (next[0] === "default") onChange({ customContingency: "" });
-            }}
-            className={segmentGroup}
-          >
-            <ToggleGroupItem value="default" className={segmentItem}>
-              {DEFAULT_CONTINGENCY_PERCENT}%
+          <ToggleGroup aria-labelledby="l-contingency" spacing={0.5} value={["fixed"]} className={segmentGroup}>
+            <ToggleGroupItem value="fixed" className={segmentItem}>
+              {contingencyPct}%
             </ToggleGroupItem>
-            <Label
-              className={cn(
-                "flex min-h-[38px] items-center gap-1 rounded-full pr-3 pl-3.5 text-[13px] leading-[normal] font-medium text-teal-800 normal-nums dark:text-[#f5f5f2]",
-                usingCustom && "bg-teal-800 font-semibold text-white dark:bg-[#87a3a6] dark:text-[#080a0b]"
-              )}
-            >
-              Custom
-              <Input
-                aria-label="Custom contingency percent"
-                placeholder="–"
-                inputMode="decimal"
-                value={details.customContingency}
-                onChange={(event) =>
-                  onChange({ customContingency: event.target.value.replace(/[^\d.]/g, "") })
-                }
-                className={cn(
-                  "h-auto w-[34px] rounded-none border-0 border-b border-teal-100 bg-transparent px-0 py-0.5 text-center font-display text-[13px] font-medium text-ink focus-visible:border-teal-500 focus-visible:ring-0 md:text-[13px]",
-                  usingCustom && "text-white placeholder:text-white/70"
-                )}
-              />
-              %
-            </Label>
           </ToggleGroup>
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
         <SwitchCard
           label="Roof annex"
           checked={details.roofAnnex}
@@ -224,11 +202,6 @@ export function HouseDetailsCard({ details, onChange }: HouseDetailsCardProps) {
           label="Basement"
           checked={details.basement}
           onCheckedChange={(basement) => onChange({ basement })}
-        />
-        <SwitchCard
-          label="Pool"
-          checked={details.pool}
-          onCheckedChange={(pool) => onChange({ pool })}
         />
         <Label
           htmlFor="f-other"

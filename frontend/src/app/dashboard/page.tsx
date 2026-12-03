@@ -1,3 +1,4 @@
+import { BudgetDecision } from "@/components/dashboard/budget-decision";
 import {
   BudgetByPhaseCard,
   BudgetCard,
@@ -12,14 +13,29 @@ import {
   ShareHeaderButton,
   ShareRailButton,
 } from "@/components/dashboard/share-dialog";
+import { BackendError } from "@/components/shell/backend-error";
 import { ProjectShell } from "@/components/shell/project-shell";
-import { dashboard } from "@/lib/dashboard";
+import { buildDashboardView } from "@/lib/dashboard";
+import { loadCurrentProject } from "@/lib/project";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: `${dashboard.projectName} dashboard · Bunyan`,
+  title: "Dashboard · Bunyan",
 };
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const result = await loadCurrentProject();
+  if (!result.ok) {
+    return (
+      <ProjectShell current="dashboard" projectName="No project" searchPlaceholder="Search tasks, materials, dates…">
+        <BackendError message={result.message} />
+      </ProjectShell>
+    );
+  }
+
+  const dashboard = buildDashboardView(result.bundle);
+
   return (
     <ShareDialogRoot url={dashboard.share.url} progress={dashboard.overallProgress}>
       <ProjectShell
@@ -29,7 +45,14 @@ export default function DashboardPage() {
         railAction={<ShareRailButton />}
         headerActions={<ShareHeaderButton />}
       >
-        <DashboardTitle data={dashboard} />
+        <DashboardTitle
+          data={dashboard}
+          action={
+            dashboard.budgetStatus === "proposed" ? (
+              <BudgetDecision projectId={dashboard.projectId} proposed={dashboard.proposedBudget} />
+            ) : null
+          }
+        />
         <div className="flex flex-col items-start gap-5 xl:flex-row">
           <div className="flex w-full min-w-0 flex-1 flex-col gap-5">
             <div className="flex flex-wrap items-stretch gap-4">
@@ -39,7 +62,7 @@ export default function DashboardPage() {
             <BudgetByPhaseCard phases={dashboard.phases} />
             <ComingUpCard items={dashboard.comingUp} />
             <div className="text-[11px] leading-4 tracking-[0.66px] text-[#3F4649] uppercase dark:text-[#a3aaad]">
-              Click a tile to open its source page · estimate updates live when inputs change
+              Estimate — requires review by a licensed engineering office · amounts excl. VAT
             </div>
           </div>
           <div className="flex w-full flex-col gap-5 xl:w-[330px] xl:flex-none">

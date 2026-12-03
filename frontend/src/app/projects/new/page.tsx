@@ -10,7 +10,7 @@ export default function NewProjectPage() {
         title={`Set up ${newProject.name}.`}
         subtitle="Add the house details and documents. Bunyan builds the estimate, materials and schedule from them."
       />
-      <NewProjectForm />
+      <NewProjectForm projectName={newProject.name} />
     </ProjectShell>
   );
 }

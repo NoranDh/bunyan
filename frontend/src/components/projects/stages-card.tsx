@@ -1,10 +1,10 @@
 import { CardTitle } from "@/components/ui/card";
 import { SurfaceCard } from "@/components/shell/surface-card";
-import { countProjects, projects, stages } from "@/lib/data";
+import { countProjects, stages, type Project } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
-export function StagesCard() {
-  const stageCounts = stages.map((stage) => ({ ...stage, count: countProjects(stage.statuses) }));
+export function StagesCard({ projects }: { projects: Project[] }) {
+  const stageCounts = stages.map((stage) => ({ ...stage, count: countProjects(projects, stage.statuses) }));
 
   return (
     <SurfaceCard surface="glass" className="gap-3.5 px-[22px] py-5">

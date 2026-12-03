@@ -1,42 +1,34 @@
 import { addMonths, format, subDays } from "date-fns";
+import type { FinishLevel, ProjectInput } from "./api";
 
-export type FinishLevel = "standard" | "mid-to-high" | "high";
+export type { FinishLevel };
 
-export const finishLevels: {
-  value: FinishLevel;
-  label: string;
-  ratePerM2: number;
-  buildMonths: number;
-}[] = [
-  { value: "standard", label: "Standard", ratePerM2: 230, buildMonths: 9 },
-  { value: "mid-to-high", label: "Mid-to-high", ratePerM2: 265, buildMonths: 10 },
-  { value: "high", label: "High", ratePerM2: 310, buildMonths: 11 },
+// The backend's three finish levels (ProjectInput.finish_level).
+export const finishLevels: { value: FinishLevel; label: string }[] = [
+  { value: "economy", label: "Economy" },
+  { value: "standard", label: "Standard" },
+  { value: "premium", label: "Premium" },
 ];
 
+// The backend takes 1 to 3 above-ground floors.
 export const floorOptions = [
   { value: "1", label: "1" },
   { value: "2", label: "2" },
   { value: "3", label: "3" },
-  { value: "4+", label: "+", ariaLabel: "More than 3 floors" },
 ];
 
 export const cities = ["Riyadh", "Jeddah", "Makkah", "Madinah", "Dammam", "Khobar", "Abha", "Tabuk"];
-
-export const EXTERNAL_WORKS_SAR = 3_500;
-export const DEFAULT_CONTINGENCY_PERCENT = 10;
 
 export type HouseDetails = {
   builtUpArea: string;
   plotArea: string;
   floors: string;
   city: string;
-  budget: string;
+  buildMonths: string;
   startDate: Date | undefined;
   finishLevel: FinishLevel;
-  customContingency: string;
   roofAnnex: boolean;
   basement: boolean;
-  pool: boolean;
   other: string;
 };
 
@@ -45,15 +37,38 @@ export const initialDetails: HouseDetails = {
   plotArea: "",
   floors: "2",
   city: "",
-  budget: "120000",
+  buildMonths: "12",
   startDate: new Date(2026, 5, 1),
-  finishLevel: "mid-to-high",
-  customContingency: "",
-  roofAnnex: false,
+  finishLevel: "standard",
+  roofAnnex: true,
   basement: false,
-  pool: false,
   other: "",
 };
+
+/** The backend's ProjectInput, or null while a needed field is empty. */
+export function toProjectInput(details: HouseDetails): ProjectInput | null {
+  const area = Number(details.builtUpArea);
+  const plot = Number(details.plotArea);
+  const months = Number(details.buildMonths);
+  if (!area || !plot || !details.city) return null;
+  return {
+    built_up_area_m2: area,
+    plot_area_m2: plot,
+    floors: Number(details.floors) || 1,
+    has_roof_annex: details.roofAnnex,
+    has_basement: details.basement,
+    finish_level: details.finishLevel,
+    city: details.city,
+    duration_months: months >= 1 && months <= 60 ? months : 12,
+  };
+}
+
+export function handoverLabel(details: HouseDetails) {
+  const months = Number(details.buildMonths) || 12;
+  return details.startDate
+    ? `end of ${format(subDays(addMonths(details.startDate, months), 1), "MMM yyyy")}`
+    : "—";
+}
 
 export type DocumentImportance = "required" | "important" | "helpful";
 
@@ -144,44 +159,6 @@ export function formatStartDate(date: Date) {
   return format(date, "d MMM yyyy");
 }
 
-export function getFinishLevel(value: FinishLevel) {
-  return finishLevels.find((level) => level.value === value) ?? finishLevels[0];
-}
-
-export function contingencyPercent(details: HouseDetails) {
-  const custom = Number(details.customContingency);
-  return details.customContingency && Number.isFinite(custom)
-    ? custom
-    : DEFAULT_CONTINGENCY_PERCENT;
-}
-
-export function earlyEstimate(details: HouseDetails) {
-  const area = Number(details.builtUpArea) || 0;
-  const level = getFinishLevel(details.finishLevel);
-  const construction = area * level.ratePerM2;
-  const subtotal = construction + EXTERNAL_WORKS_SAR;
-  const percent = contingencyPercent(details);
-  const contingency = Math.round((subtotal * percent) / 100);
-  const total = subtotal + contingency;
-  const budget = Number(details.budget) || 0;
-  const handover = details.startDate
-    ? `end of ${format(subDays(addMonths(details.startDate, level.buildMonths), 1), "MMM yyyy")}`
-    : "—";
-
-  return {
-    area,
-    rate: level.ratePerM2,
-    construction,
-    externalWorks: EXTERNAL_WORKS_SAR,
-    contingencyPercent: percent,
-    contingency,
-    total,
-    budget,
-    buildMonths: level.buildMonths,
-    handover,
-  };
-}
-
 export const requiredFields: { key: "city" | "plotArea"; label: string; targetId: string }[] = [
   { key: "city", label: "City", targetId: "f-city" },
   { key: "plotArea", label: "Plot area", targetId: "f-plot" },
@@ -193,10 +170,9 @@ export function filledDetailCount(details: HouseDetails) {
     details.plotArea,
     details.floors,
     details.city,
-    details.budget,
+    details.buildMonths,
     details.startDate,
     details.finishLevel,
-    String(contingencyPercent(details)),
   ];
   return { filled: fields.filter(Boolean).length, total: fields.length };
 }

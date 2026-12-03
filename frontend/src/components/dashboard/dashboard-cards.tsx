@@ -7,17 +7,18 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { FlagIcon, TimerIcon, WalletIcon, type ShellIcon } from "@/components/shell/shell-icons";
 import { SurfaceCard } from "@/components/shell/surface-card";
 import {
-  CHART_MAX_SAR,
-  CHART_TICKS,
+  chartScale,
   formatTick,
+  LOOKAHEAD_DAYS,
   type ComingUpStatus,
-  type dashboard as DashboardData,
+  type DashboardView,
+  type PhaseView,
 } from "@/lib/dashboard";
 import { formatSar } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
-type Dashboard = typeof DashboardData;
-type Phase = Dashboard["phases"][number];
+type Dashboard = DashboardView;
+type Phase = PhaseView;
 
 const sectionTitle =
   "font-display text-[22px] leading-[31.9px] font-normal tracking-[-0.22px] text-ink";
@@ -25,7 +26,7 @@ const caption = "text-[12px] text-[#3F4649] dark:text-[#a3aaad]";
 const outlinePill =
   "h-auto rounded-full border-[1.5px] border-[#BDBDB9] bg-transparent font-normal hover:border-[#8A8F92] hover:bg-transparent dark:border-[#2e3538] dark:bg-transparent dark:hover:border-[#8A8F92] dark:hover:bg-transparent";
 
-export function DashboardTitle({ data }: { data: Dashboard }) {
+export function DashboardTitle({ data, action }: { data: Dashboard; action?: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-2.5">
       <div>
@@ -41,6 +42,7 @@ export function DashboardTitle({ data }: { data: Dashboard }) {
           {data.status}
         </Badge>
         <span className="text-[12px] text-white/84">Last updated {data.lastUpdated}</span>
+        {action}
       </div>
     </div>
   );
@@ -85,13 +87,13 @@ export function BudgetCard({ budget, spent }: { budget: number; spent: number })
             <span className="font-display text-[32px] leading-[35.2px] tracking-[-0.32px]">
               {formatSar(budget)}
             </span>
-            <span className={caption}>SAR</span>
+            <span className={caption}>SAR excl. VAT</span>
           </span>
         </div>
         <div className="flex flex-col gap-0.5">
           <span className="flex items-center gap-1.5 text-[12px] text-[#3A3F42] dark:text-[#f5f5f2]">
             <span className="size-2.5 rounded-[3px] bg-teal-800 dark:bg-[#87a3a6]" />
-            Spent
+            Paid
           </span>
           <span className="flex items-baseline gap-1.5">
             <span className="font-display text-[32px] leading-[35.2px] tracking-[-0.32px]">
@@ -106,7 +108,7 @@ export function BudgetCard({ budget, spent }: { budget: number; spent: number })
       <div className="flex flex-col gap-1.5">
         <Progress
           value={Math.min(share * 100, 100)}
-          aria-label={`Spent ${formatSar(spent)} of a ${formatSar(budget)} budget`}
+          aria-label={`Paid ${formatSar(spent)} of a ${formatSar(budget)} budget`}
           className={cn(
             "relative -mr-0.5 block **:data-[slot=progress-track]:h-[30px] **:data-[slot=progress-track]:bg-track **:data-[slot=progress-indicator]:rounded-full",
             over
@@ -131,7 +133,7 @@ export function BudgetCard({ budget, spent }: { budget: number; spent: number })
             )}
           >
             {spent === 0
-              ? "Nothing spent yet"
+              ? "Nothing paid yet"
               : over
                 ? `SAR ${formatSar(-left)} over`
                 : `SAR ${formatSar(left)} left`}
@@ -189,11 +191,12 @@ export function ForecastCard({ forecast }: { forecast: Dashboard["forecast"] }) 
   );
 }
 
-function barHeight(value: number) {
-  return (value / CHART_MAX_SAR) * 230;
+function barHeight(value: number, max: number) {
+  return (value / max) * 230;
 }
 
 export function BudgetByPhaseCard({ phases }: { phases: Phase[] }) {
+  const { max, ticks } = chartScale(phases);
   return (
     <SurfaceCard surface="glass-card" className="gap-1.5 p-6">
       <div className="flex items-start gap-3">
@@ -201,7 +204,7 @@ export function BudgetByPhaseCard({ phases }: { phases: Phase[] }) {
           <CardTitle role="heading" aria-level={2} className={sectionTitle}>
             Budget by phase
           </CardTitle>
-          <div className={cn(caption, "mt-0.5")}>Planned vs spent for each construction phase</div>
+          <div className={cn(caption, "mt-0.5")}>Planned vs work done for each construction phase</div>
         </div>
         <div className="flex flex-col items-end gap-3">
           <Button
@@ -219,11 +222,7 @@ export function BudgetByPhaseCard({ phases }: { phases: Phase[] }) {
             </span>
             <span className="flex items-center gap-[5px]">
               <span className="size-[11px] rounded-full bg-teal-500" />
-              Spent
-            </span>
-            <span className="flex items-center gap-[5px]">
-              <span className="size-[11px] rounded-full bg-danger" />
-              Over plan
+              Done
             </span>
           </div>
         </div>
@@ -231,14 +230,14 @@ export function BudgetByPhaseCard({ phases }: { phases: Phase[] }) {
 
       <div
         role="img"
-        aria-label={`Planned budget versus amount spent for each of the ${phases.length} construction phases`}
+        aria-label={`Planned budget versus value of work done for each of the ${phases.length} construction phases`}
         className="mt-[18px] flex gap-2.5"
       >
         <div className="relative h-[230px] w-10 flex-none">
-          {CHART_TICKS.map((tick) => (
+          {ticks.map((tick) => (
             <span
               key={tick}
-              style={{ bottom: barHeight(tick) }}
+              style={{ bottom: barHeight(tick, max) }}
               className="absolute right-0 translate-y-1/2 text-[11px] leading-4 text-[#3F4649] dark:text-[#a3aaad]"
             >
               {formatTick(tick)}
@@ -247,16 +246,16 @@ export function BudgetByPhaseCard({ phases }: { phases: Phase[] }) {
         </div>
         <div className="flex min-w-0 flex-auto flex-col gap-2">
           <div className="relative box-content h-[230px] border-b-[1.5px] border-[#BDBDB9] dark:border-[#2e3538]">
-            {CHART_TICKS.map((tick) => (
+            {ticks.map((tick) => (
               <span
                 key={tick}
-                style={{ bottom: barHeight(tick) }}
+                style={{ bottom: barHeight(tick, max) }}
                 className="absolute inset-x-0 h-px bg-track"
               />
             ))}
             <div className="absolute inset-y-0 left-0 -right-0.5 flex items-stretch gap-3">
               {phases.map((phase) => (
-                <PhaseBar key={phase.name} phase={phase} />
+                <PhaseBar key={phase.name} phase={phase} max={max} />
               ))}
             </div>
           </div>
@@ -277,30 +276,30 @@ export function BudgetByPhaseCard({ phases }: { phases: Phase[] }) {
       </div>
 
       <div className="mt-3.5 text-[11px] leading-4 tracking-[0.66px] text-[#3F4649] dark:text-[#a3aaad] uppercase">
-        Hover a phase for planned vs spent · spent = procurement items ordered or delivered
+        Hover a phase for planned vs done · done = phase budget × % complete
       </div>
     </SurfaceCard>
   );
 }
 
-function PhaseBar({ phase }: { phase: Phase }) {
+function PhaseBar({ phase, max }: { phase: Phase; max: number }) {
   const over = phase.spent > phase.planned;
-  const labelAt = barHeight(Math.max(phase.planned, phase.spent));
+  const labelAt = barHeight(Math.max(phase.planned, phase.spent), max);
   const percent = phase.planned ? Math.round((phase.spent / phase.planned) * 100) : 0;
 
   return (
     <Tooltip>
       <TooltipTrigger
         render={<div className="relative h-[230px] min-w-0 flex-1" />}
-        aria-label={`${phase.name}: planned SAR ${formatSar(phase.planned)}, spent SAR ${formatSar(phase.spent)}`}
+        aria-label={`${phase.name}: planned SAR ${formatSar(phase.planned)}, done SAR ${formatSar(phase.spent)}`}
       >
         <span
-          style={{ height: barHeight(phase.planned) }}
+          style={{ height: barHeight(phase.planned, max) }}
           className="absolute inset-x-0 bottom-0 rounded-t-[12px] border-[1.5px] border-b-0 border-dashed border-[#a7babb]"
         />
         {phase.spent > 0 ? (
           <span
-            style={{ height: barHeight(phase.spent) }}
+            style={{ height: barHeight(phase.spent, max) }}
             className={cn(
               "absolute inset-x-[3px] bottom-0 rounded-t-[10px]",
               over ? "bg-danger" : "bg-teal-500"
@@ -320,7 +319,7 @@ function PhaseBar({ phase }: { phase: Phase }) {
         </span>
       </TooltipTrigger>
       <TooltipContent>
-        {phase.name} · Planned SAR {formatSar(phase.planned)} · Spent SAR {formatSar(phase.spent)} ·{" "}
+        {phase.name} · Planned SAR {formatSar(phase.planned)} · Done SAR {formatSar(phase.spent)} ·{" "}
         {percent}%
       </TooltipContent>
     </Tooltip>
@@ -342,7 +341,7 @@ export function ComingUpCard({ items }: { items: Dashboard["comingUp"] }) {
           <CardTitle role="heading" aria-level={2} className={sectionTitle}>
             Coming up
           </CardTitle>
-          <div className={cn(caption, "mt-0.5")}>Tasks and orders in the next 14 days</div>
+          <div className={cn(caption, "mt-0.5")}>Tasks and orders in the next {LOOKAHEAD_DAYS} days</div>
         </div>
         <Button
           nativeButton={false}
@@ -378,7 +377,7 @@ export function ComingUpCard({ items }: { items: Dashboard["comingUp"] }) {
           })}
         </div>
       ) : (
-        <p className={cn(caption, "border-t border-divider py-3")}>Nothing due in the next 14 days.</p>
+        <p className={cn(caption, "border-t border-divider py-3")}>Nothing due in the next {LOOKAHEAD_DAYS} days.</p>
       )}
     </SurfaceCard>
   );

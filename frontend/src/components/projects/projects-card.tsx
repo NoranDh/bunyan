@@ -4,16 +4,17 @@ import { Badge } from "@/components/ui/badge";
 import { CardTitle } from "@/components/ui/card";
 import { Progress, ProgressValue } from "@/components/ui/progress";
 import { SurfaceCard } from "@/components/shell/surface-card";
-import { projects, type ProjectStatus } from "@/lib/data";
+import type { Project, ProjectStatus } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 const statusBadge: Record<ProjectStatus, { label: string; className: string }> = {
   "collecting-info": { label: "Collecting info", className: "bg-warning-bg text-warning" },
   active: { label: "Active", className: "bg-teal-50 text-teal-700 dark:bg-teal-900 dark:text-[#c2d3d4]" },
+  planning: { label: "Planning", className: "bg-info-bg text-info" },
   done: { label: "Done", className: "bg-success-bg text-[#2F6146] dark:text-success" },
 };
 
-export function ProjectsCard() {
+export function ProjectsCard({ projects }: { projects: Project[] }) {
   return (
     <SurfaceCard surface="glass" className="gap-1.5 px-[22px] py-5">
       <div className="mb-1.5 flex items-center justify-between">
@@ -25,7 +26,7 @@ export function ProjectsCard() {
         const badge = statusBadge[project.status];
         return (
           <div
-            key={project.slug}
+            key={project.id}
             className="relative grid grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-3 border-t border-divider-v1 py-[9px]"
           >
             <Avatar className="size-10 after:hidden">
@@ -35,7 +36,7 @@ export function ProjectsCard() {
             </Avatar>
             <div className="min-w-0">
               <Link
-                href={project.status === "collecting-info" ? "/projects/new" : "/dashboard"}
+                href={project.href}
                 className="text-[14px] font-semibold text-foreground no-underline hover:text-foreground"
               >
                 {project.name}

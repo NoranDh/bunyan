@@ -14,17 +14,19 @@ import { LOGO_SRC } from './assets';
 
 const INITIAL_STATE = { dark: false, crit: false, base: true, zoom: 'M' };
 
-function renderVals(state, setState) {
+// `live` (optional) is the open project from the backend, mapped in lib/bunyan-live.ts.
+// Tasks then carry day numbers (day 0 = project start) instead of "MM-DD" strings.
+function renderVals(state, setState, live) {
     const RH = 36;
-    const START = Date.UTC(2026, 5, 1), SPAN = 334, TODAY = Date.UTC(2026, 10, 8);
-    const day = (s) => { const [m, d] = s.split('-').map(Number); return Math.round((Date.UTC(m >= 6 ? 2026 : 2027, m - 1, d) - START) / 86400000); };
+    const START = live ? live.start : Date.UTC(2026, 5, 1), SPAN = live ? live.span : 334, TODAY = live ? live.start + live.today * 86400000 : Date.UTC(2026, 10, 8);
+    const day = (s) => { if (typeof s === 'number') return s; const [m, d] = s.split('-').map(Number); return Math.round((Date.UTC(m >= 6 ? 2026 : 2027, m - 1, d) - START) / 86400000); };
     const pctX = (dd) => dd / SPAN * 100;
     const MN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    const lab = (s) => { const [m, d] = s.split('-').map(Number); return String(d).padStart(2, '0') + ' ' + MN[m - 1]; };
+    const lab = (s) => { if (typeof s === 'number') { const dt = new Date(START + s * 86400000); return String(dt.getUTCDate()).padStart(2, '0') + ' ' + MN[dt.getUTCMonth()]; } const [m, d] = s.split('-').map(Number); return String(d).padStart(2, '0') + ' ' + MN[m - 1]; };
     const todayD = Math.round((TODAY - START) / 86400000);
     const P = ['Preparation','Site','Structure','MEP','Finishes','External'];
     const shade = ['#c2d3d4','#dce7e8','#c2d3d4','#dce7e8','#c2d3d4','#dce7e8'];
-    const T = [
+    const T = live ? live.tasks : [
       ['Site hoarding & signage',0,'06-01','06-04',100,'FH'],
       ['Site survey & setting out',0,'06-01','06-06',100,'SM'],
       ['Site clearance & excavation',1,'06-07','06-20',100,'FH'],
@@ -69,9 +71,9 @@ function renderVals(state, setState) {
       isGroup: true, isTask: false, label: label, hint: hint,
       groupStyle: 'display: flex; align-items: center; gap: 12px; padding: 0 16px; box-sizing: border-box; height: ' + RH + 'px; border-bottom: 1px solid #e0e8e8; ' + (dashed ? 'background: #E6E6E3; box-shadow: inset 4px 0 0 #6B7275' : 'background: #f2f6f6')
     });
-    group('36 tasks', 'Sorted by phase', false);
+    group(T.length + ' tasks', 'Sorted by phase', false);
     const pos = {};
-    const actualOverride = { 'Site clearance & excavation': ['06-07', '06-18'], 'Backfill & compaction': ['07-26', '08-01'], 'Ground floor blockwork': ['09-10', '10-17'], 'Roof slab & beams': ['10-14', null], 'Staircase': ['10-03', null] };
+    const actualOverride = live ? {} : { 'Site clearance & excavation': ['06-07', '06-18'], 'Backfill & compaction': ['07-26', '08-01'], 'Ground floor blockwork': ['09-10', '10-17'], 'Roof slab & beams': ['10-14', null], 'Staircase': ['10-03', null] };
     T.forEach(([name, pi, s, e, pct, owner, isCrit, bs, be]) => {
       const act = actualOverride[name] || (pct === 100 ? [s, e] : pct > 0 ? [s, null] : [null, null]);
       const sd = day(s), ed = day(e) + 1;
@@ -88,7 +90,7 @@ function renderVals(state, setState) {
       pos[name] = { row: rows.length, sd, ed };
       rows.push({
         isGroup: false, isTask: true, name, phase: P[pi], owner,
-        startL: lab(s), endL: lab(e), aStartL: act[0] ? lab(act[0]) : '—', aEndL: act[1] ? lab(act[1]) : '—', dur: String(ed - sd), pctL: pct + '%',
+        startL: lab(s), endL: lab(e), aStartL: act[0] != null ? lab(act[0]) : '—', aEndL: act[1] != null ? lab(act[1]) : '—', dur: String(ed - sd), pctL: pct + '%',
         pctStyle: 'display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; line-height: 1.4; white-space: nowrap; ' + (pct === 100 ? 'background: #ecf4ef; color: #3e7a57; font-weight: 600; border: 1px solid #3e7a57' : 'color: #1D3336; border: 1px solid #a7babb'),
         nameWeight: overdue ? 'font-weight: 600' : '',
         dateStyle: 'font-size: 12px; color: #1D3336',
@@ -101,19 +103,35 @@ function renderVals(state, setState) {
         rowStyle: grid + (overdue ? 'background: #fdf6f5; box-shadow: inset 4px 0 0 #b4443a' : 'background: #FFFFFF')
       });
     });
-    const chain = ['Ground slab','Ground floor columns','First floor slab & beams','First floor columns','Roof slab & beams','Electrical conduits · FF','Internal plaster · FF','Wet-area waterproofing','Floor & wall tiling','Sanitary & electrical fixtures','Snagging & testing','Final handover'];
+    const chain = live ? live.chain : ['Ground slab','Ground floor columns','First floor slab & beams','First floor columns','Roof slab & beams','Electrical conduits · FF','Internal plaster · FF','Wet-area waterproofing','Floor & wall tiling','Sanitary & electrical fixtures','Snagging & testing','Final handover'];
     const X = (d) => (d / SPAN * 1000).toFixed(1);
     const arrows = [];
     for (let i = 0; i < chain.length - 1; i++) {
       const a = pos[chain[i]], b = pos[chain[i + 1]];
+      if (!a || !b) continue;
       const ya = a.row * RH + RH / 2, yb = b.row * RH + RH / 2;
       const xa = a.ed, xb = b.sd;
       const mid = Math.max(xa + 1.5, Math.min(xb - 1.5, xa + 3));
       arrows.push('M' + X(xa) + ' ' + ya + ' H' + X(mid) + ' V' + yb + ' H' + X(xb));
     }
-    const mStarts = [0, 30, 61, 92, 122, 153, 183, 214, 245, 273, 304, 334];
-    const mL = ['Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan 27','Feb','Mar','Apr'];
-    const months = mL.map((label, i) => ({ label, style: 'position: absolute; bottom: 13px; transform: translateX(-50%); font-size: 11px; color: #3A3F42; ' + (i === 5 ? 'font-weight: 600; ' : '') + 'left: ' + pctX((mStarts[i] + mStarts[i + 1]) / 2).toFixed(2) + '%' }));
+    let mStarts = [0, 30, 61, 92, 122, 153, 183, 214, 245, 273, 304, 334];
+    let mL = ['Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan 27','Feb','Mar','Apr'];
+    let thisMonth = 5;
+    if (live) {
+      // Month columns from the project start to the end of the chart.
+      mStarts = []; mL = [];
+      const s0 = new Date(START);
+      for (let k = 0; ; k++) {
+        const m = Date.UTC(s0.getUTCFullYear(), s0.getUTCMonth() + k, 1);
+        const d = Math.round((m - START) / 86400000);
+        mStarts.push(Math.min(d, SPAN));
+        if (d >= SPAN) break;
+        const md = new Date(m);
+        mL.push(MN[md.getUTCMonth()] + (md.getUTCMonth() === 0 ? ' ' + String(md.getUTCFullYear()).slice(2) : ''));
+      }
+      thisMonth = mStarts.findIndex((d, k) => todayD >= d && todayD < (mStarts[k + 1] ?? Infinity));
+    }
+    const months = mL.map((label, i) => ({ label, style: 'position: absolute; bottom: 13px; transform: translateX(-50%); font-size: 11px; color: #3A3F42; ' + (i === thisMonth ? 'font-weight: 600; ' : '') + 'left: ' + pctX((mStarts[i] + mStarts[i + 1]) / 2).toFixed(2) + '%' }));
     const monthLines = mStarts.slice(1, -1).map((d) => 'position: absolute; top: 0; bottom: 0; width: 1px; background: #e6eeee; left: ' + pctX(d).toFixed(2) + '%');
     const tx = pctX(todayD).toFixed(2);
     const pill = (on) => on
@@ -126,7 +144,12 @@ function renderVals(state, setState) {
     const chipS = (dark) => dark
       ? 'padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #fbedeb; color: #b4443a; white-space: nowrap'
       : 'padding: 3px 10px; border-radius: 999px; font-size: 11px; background: #dce7e8; white-space: nowrap';
-    const kpis = [
+    const K = live ? live.kpis : null;
+    const kpis = K ? [
+      { icon: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4', label: 'Planned handover', value: K.planned, sub: 'baseline plan', chip: K.plannedChip, chipStyle: chipS(false) },
+      { icon: 'M5 21V4h11l-2 4 2 4H5', label: 'Forecast handover', value: K.forecast, sub: 'from critical path', chip: K.forecastChip, chipStyle: chipS(K.forecastLate) },
+      { icon: 'M4 20V10M10 20V4M16 20v-7M2 20h20', label: 'Overall complete', value: K.overall, sub: 'weighted by task', chip: K.overallChip, chipStyle: chipS(false) }
+    ] : [
       { icon: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4', label: 'Planned handover', value: '31 Mar 2027', sub: 'baseline plan', chip: '10 months', chipStyle: chipS(false) },
       { icon: 'M5 21V4h11l-2 4 2 4H5', label: 'Forecast handover', value: '14 Apr 2027', sub: 'from critical path', chip: '+14 days', chipStyle: chipS(true) },
       { icon: 'M4 20V10M10 20V4M16 20v-7M2 20h20', label: 'Overall complete', value: '42%', sub: 'weighted by task', chip: 'plan: 52%', chipStyle: chipS(false) }
@@ -142,7 +165,13 @@ function renderVals(state, setState) {
         knob: 'position: absolute; top: 3px; width: 27px; height: 27px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: left 0.2s ease; ' + (isDark ? 'left: 29px; background: #87a3a6; color: #080a0b' : 'left: 3px; background: #477176; color: #FFFFFF')
       }
     };
-    return { ...theme,
+    const info = {
+      projectName: live ? live.projectName : 'Al-Narjis Villa',
+      projectLine: live ? live.projectLine : 'Al-Narjis Villa · Client · A. Al-Harbi',
+      todayLabel: live ? live.todayLabel : '08 Nov 2026',
+      count: T.length
+    };
+    return { ...theme, ...info,
       rows, months, monthLines, arrows, kpis,
       svgH: rows.length * RH,
       arrowW: crit ? 2 : 1,
@@ -158,13 +187,14 @@ function renderVals(state, setState) {
     };
   }
 
-export default function SchedulePage({ fontClass = '' }) {
+export default function SchedulePage({ fontClass = '', live = null }) {
   const [state, setRaw] = useState(INITIAL_STATE);
   const setState = (patch) => setRaw((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
   // Dark mode is the app-wide theme, shared with every other page.
   const [dark, setDark] = useTheme();
   const v = renderVals({ ...state, dark }, (patch) =>
-    patch && typeof patch === 'object' && 'dark' in patch ? setDark(patch.dark) : setState(patch)
+    patch && typeof patch === 'object' && 'dark' in patch ? setDark(patch.dark) : setState(patch),
+    live
   );
   return (
     <>
@@ -236,7 +266,7 @@ export default function SchedulePage({ fontClass = '' }) {
               <input className="[border:none] [outline:none] bg-[transparent] [font:inherit] w-[100%]" placeholder="Search tasks, owners…" aria-label="Search schedule" />
             </label>
             <button className="flex items-center gap-[8px] p-[10px_16px] [border:1.5px_solid_rgba(255,255,255,0.7)] rounded-[999px] bg-[rgba(255,255,255,0.92)] [font:inherit] [color:inherit] cursor-pointer min-h-[44px] bn-background-ffffffeb" type="button">
-              Al-Narjis Villa{' '}
+              {v.projectName}{' '}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M7 10l5 5 5-5" />
               </svg>
@@ -264,13 +294,13 @@ export default function SchedulePage({ fontClass = '' }) {
                 No AI on this page · entered by the office
               </span>
               <span className="text-[12px] text-[rgba(255,255,255,0.8)]">
-                Al-Narjis Villa · Client · A. Al-Harbi
+                {v.projectLine}
               </span>
               <span className="text-[rgba(255,255,255,0.8)]">
                 ·
               </span>
               <span className="text-[12px] text-[rgba(255,255,255,0.8)]">
-                Today · 08 Nov 2026
+                Today · {v.todayLabel}
               </span>
             </div>
           </div>
@@ -310,7 +340,7 @@ export default function SchedulePage({ fontClass = '' }) {
               Tasks
             </span>
             <span className="min-w-[26px] h-[26px] p-[0_6px] box-border rounded-[999px] bg-[#1D3336] text-[#FFFFFF] flex items-center justify-center text-[12px] bn-background-1d3336">
-              38
+              {v.count}
             </span>
             <div className="flex p-[3px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] bn-background-ffffff bn-any-bdbdb9" role="group" aria-label="Zoom">
               <button type="button" onClick={v.zoomW} {...sx(v.zoomWStyle)}>

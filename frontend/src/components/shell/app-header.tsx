@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { ChevronDown } from "lucide-react";
 import { BellIcon } from "./shell-icons";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -17,7 +18,8 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { projects, user } from "@/lib/data";
+import { user } from "@/lib/data";
+import { displayName, listProjects } from "@/lib/project";
 import { cn } from "@/lib/utils";
 import { ThemeSwitch } from "./theme-switch";
 
@@ -28,12 +30,15 @@ type AppHeaderProps = {
   actions?: React.ReactNode;
 };
 
-export function AppHeader({
+export async function AppHeader({
   projectName,
   searchPlaceholder = "Search projects…",
   variant = "setup",
   actions,
 }: AppHeaderProps) {
+  // Read the project list per request, not once at build time.
+  await connection();
+  const projects = await listProjects().catch(() => []);
   const chat = variant === "chat";
   const dashboard = variant === "dashboard";
 
@@ -94,8 +99,14 @@ export function AppHeader({
           <DropdownMenuGroup>
             <DropdownMenuLabel>Your projects</DropdownMenuLabel>
             {projects.map((project) => (
-              <DropdownMenuItem key={project.slug}>{project.name}</DropdownMenuItem>
+              <DropdownMenuItem
+                key={project.id}
+                render={<Link href={`/projects/${encodeURIComponent(project.id)}/open`} />}
+              >
+                {displayName(project.name)}
+              </DropdownMenuItem>
             ))}
+            <DropdownMenuItem render={<Link href="/projects/new" />}>New project…</DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>

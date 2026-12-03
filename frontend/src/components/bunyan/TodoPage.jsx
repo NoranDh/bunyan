@@ -16,9 +16,11 @@ const INITIAL_STATE = { dark: false,
       open: { 'Structure': true, 'MEP': true, 'Finishes': true },
       sel: 'Wet-area waterproofing' };
 
-function renderVals(state, setState) {
+// `live` (optional) is the open project from the backend, mapped in lib/bunyan-live.ts.
+// Without it the page shows the design's sample data.
+function renderVals(state, setState, live) {
     const AI = 'AI-written', ED = 'Edited', OF = 'Added by office';
-    const data = [
+    const data = live ? live.data : [
       ['Preparation', 1, [
         ['Site hoarding & signage', 'General', [], 2, OF, 'Temporary hoarding around the plot with project signboard.'],
         ['Site survey & setting out', 'Survey', [], 0, AI, 'Survey plot corners and set out grid lines and levels.']
@@ -97,8 +99,13 @@ function renderVals(state, setState) {
         })
       };
     });
-    const s = selected || phases[4].tasks[0];
-    const why = s.decision ? [
+    const s = selected || (live ? phases.find((p) => p.tasks.length).tasks[0] : phases[4].tasks[0]);
+    const why = live ? [
+      { who: 'Engineer', text: live.brief },
+      { who: '✦ Assistant', text: s.decision
+        ? '“' + s.name + '” is a hold point: the engineer signs it off before the next step starts.'
+        : '“' + s.name + '” is part of the ' + s.phase + ' phase of the baseline schedule.' }
+    ] : s.decision ? [
       { who: 'Engineer', text: 'Bathrooms: 5 (4 en-suite + guest). Kitchen and laundry on ground floor. Mid-to-high finish throughout.' },
       { who: '✦ Assistant', text: 'For the wet areas, which waterproofing do you want: cementitious coating or a liquid PU membrane?' },
       { who: 'Engineer', text: 'Will confirm with the client this week.' }
@@ -126,16 +133,25 @@ function renderVals(state, setState) {
         knob: 'position: absolute; top: 3px; width: 27px; height: 27px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: left 0.2s ease; ' + (isDark ? 'left: 29px; background: #87a3a6; color: #080a0b' : 'left: 3px; background: #477176; color: #FFFFFF')
       }
     };
-    return { ...theme, phases, sel, shareSegs };
+    const info = {
+      projectName: live ? live.projectName : 'Al-Narjis Villa',
+      projectLine: live ? live.projectLine : 'Al-Narjis Villa · Client · A. Al-Harbi',
+      sourceLabel: live ? live.sourceLabel : 'AI-written · last generated 2 hours ago',
+      count: live ? live.count : 38,
+      editedCount: live ? 0 : 4,
+      officeCount: live ? 0 : 3
+    };
+    return { ...theme, ...info, phases, sel, shareSegs };
   }
 
-export default function TodoPage({ fontClass = '' }) {
+export default function TodoPage({ fontClass = '', live = null }) {
   const [state, setRaw] = useState(INITIAL_STATE);
   const setState = (patch) => setRaw((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
   // Dark mode is the app-wide theme, shared with every other page.
   const [dark, setDark] = useTheme();
   const v = renderVals({ ...state, dark }, (patch) =>
-    patch && typeof patch === 'object' && 'dark' in patch ? setDark(patch.dark) : setState(patch)
+    patch && typeof patch === 'object' && 'dark' in patch ? setDark(patch.dark) : setState(patch),
+    live
   );
   return (
     <>
@@ -207,7 +223,7 @@ export default function TodoPage({ fontClass = '' }) {
               <input className="[border:none] [outline:none] bg-[transparent] [font:inherit] w-[100%]" placeholder="Search tasks, trades…" aria-label="Search tasks" />
             </label>
             <button className="flex items-center gap-[8px] p-[10px_16px] [border:1.5px_solid_rgba(255,255,255,0.7)] rounded-[999px] bg-[rgba(255,255,255,0.92)] [font:inherit] [color:inherit] cursor-pointer min-h-[44px] bn-background-ffffffeb" type="button">
-              Al-Narjis Villa{' '}
+              {v.projectName}{' '}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M7 10l5 5 5-5" />
               </svg>
@@ -221,7 +237,7 @@ export default function TodoPage({ fontClass = '' }) {
               </span>
             </button>
             <Link className="flex items-center p-[12px_20px] rounded-[999px] bg-[#FFFFFF] text-[#14262A] [box-shadow:0_6px_18px_rgba(23,42,44,0.18)] no-underline font-semibold min-h-[46px] box-border bn-color-14262a bn-background-ffffff" href={ROUTES.schedule}>
-              Approve & send to schedule (38)
+              Approve & send to schedule ({v.count})
             </Link>
             <span className="w-[46px] h-[46px] rounded-[50%] [border:1.5px_solid_rgba(255,255,255,0.7)] [background:linear-gradient(160deg,_#698f93,_#284346)] box-border flex items-center justify-center text-[#FFFFFF] [font-family:var(--bn-font-alexandria),_sans-serif] font-semibold text-[14px]" aria-label="Signed in: Eng. Sara M." />
           </div>
@@ -238,10 +254,10 @@ export default function TodoPage({ fontClass = '' }) {
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
                   <path d="M12 2l2.2 6.3L20 10.5l-5.8 2.2L12 19l-2.2-6.3L4 10.5l5.8-2.2z" />
                 </svg>
-                AI-written · last generated 2 hours ago
+                {v.sourceLabel}
               </span>
               <span className="text-[12px] text-[rgba(255,255,255,0.8)]">
-                Al-Narjis Villa · Client · A. Al-Harbi
+                {v.projectLine}
               </span>
               <span className="text-[rgba(255,255,255,0.8)]">
                 ·
@@ -261,16 +277,16 @@ export default function TodoPage({ fontClass = '' }) {
                   Tasks
                 </span>
                 <span className="min-w-[26px] h-[26px] p-[0_6px] box-border rounded-[999px] bg-[#1D3336] text-[#FFFFFF] flex items-center justify-center text-[12px] bn-background-1d3336">
-                  38
+                  {v.count}
                 </span>
                 <button className="bn-background-1d3336" type="button" style={{ "padding": "9px 18px", "border": "1.5px solid #1D3336", "borderRadius": "999px", "background": "#1D3336", "color": "#FFFFFF", "font": "inherit", "fontWeight": "600", "cursor": "pointer", "minHeight": "40px" }}>
                   All
                 </button>
                 <button className="p-[9px_16px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] [font:inherit] cursor-pointer min-h-[40px] bn-background-ffffff bn-any-bdbdb9" type="button">
-                  Edited 4
+                  Edited {v.editedCount}
                 </button>
                 <button className="p-[9px_16px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] [font:inherit] cursor-pointer min-h-[40px] bn-background-ffffff bn-any-bdbdb9" type="button">
-                  Added by office 3
+                  Added by office {v.officeCount}
                 </button>
                 <span className="[flex:1_1_auto]" />
                 <button className="p-[9px_16px] [border:1.5px_solid_#BDBDB9] rounded-[999px] bg-[#FFFFFF] [font:inherit] cursor-pointer min-h-[40px] bn-background-ffffff bn-any-bdbdb9" type="button">

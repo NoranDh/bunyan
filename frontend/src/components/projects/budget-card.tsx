@@ -1,6 +1,6 @@
 import { CardTitle } from "@/components/ui/card";
 import { SurfaceCard } from "@/components/shell/surface-card";
-import { budgetCategories, budgetShare, formatMillions } from "@/lib/data";
+import { budgetShare, formatMillions, type BudgetCategory } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 const BAR_SEGMENTS = 24;
@@ -23,7 +23,7 @@ function SegmentedBar({ share }: { share: number }) {
   );
 }
 
-export function BudgetCard() {
+export function BudgetCard({ categories }: { categories: BudgetCategory[] }) {
   return (
     <SurfaceCard surface="glass" className="gap-1.5 px-[22px] py-5">
       <div className="mb-1.5 flex items-start justify-between">
@@ -31,8 +31,8 @@ export function BudgetCard() {
           Where the budget goes
         </CardTitle>
       </div>
-      {budgetCategories.map((category) => {
-        const share = budgetShare(category);
+      {categories.map((category) => {
+        const share = budgetShare(categories, category);
         return (
           <div
             key={category.name}

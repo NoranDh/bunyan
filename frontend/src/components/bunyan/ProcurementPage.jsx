@@ -14,9 +14,11 @@ import { LOGO_SRC } from './assets';
 
 const INITIAL_STATE = { dark: false };
 
-function renderVals(state, setState) {
+// `live` (optional) is the open project from the backend, mapped in lib/bunyan-live.ts.
+// Without it the page shows the design's sample data.
+function renderVals(state, setState, live) {
     const f = (n) => n.toLocaleString('en-US');
-    const data = [
+    const data = live ? live.data : [
       ['Site', [
         ['Ready-mix concrete', 'C30, 20 mm aggregate, SRC', 'Footings & neck columns', 'm³', 210, 62, 'Al-Rashed Readymix', 'Delivered', 'edited'],
         ['Bituminous membrane', '4 mm, torch-applied', 'Foundation waterproofing', 'roll', 60, 38, 'Gulf Insulation', 'Delivered', 'edited']
@@ -63,7 +65,7 @@ function renderVals(state, setState) {
         return {
           item, spec, task, unit, supplier, status,
           qty: f(qty),
-          price: price == null ? 'needs price' : price.toFixed(2),
+          price: price == null ? 'needs price' : price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
           priceStyle: price == null
             ? 'padding: 3px 10px; border: 1.5px dashed #8f6210; background: #faf3e3; color: #8f6210; border-radius: 999px; font-size: 11px; font-weight: 600'
             : 'min-width: 52px; text-align: right; padding: 4px 10px; border: 1.5px solid #d6dfdf; border-radius: 999px; background: #FFFFFF',
@@ -78,26 +80,34 @@ function renderVals(state, setState) {
     const chipS = (dark) => dark
       ? 'padding: 3px 10px; border-radius: 999px; font-size: 11px; background: #1D3336; color: #FFFFFF; white-space: nowrap'
       : 'padding: 3px 10px; border-radius: 999px; font-size: 11px; background: #dce7e8; white-space: nowrap';
-    const stData = [['Delivered', 18, 35955, 'background: #3e7a57'], ['Ordered', 9, 10982, 'background: #3a6896'], ['To order', 37, 76523, 'background: #f8efe6; border: 1.5px dashed #96603a; box-sizing: border-box']];
+    const totalSar = live ? live.total : 123460;
+    const stData = live ? live.stData : [['Delivered', 18, 35955, 'background: #3e7a57'], ['Ordered', 9, 10982, 'background: #3a6896'], ['To order', 37, 76523, 'background: #f8efe6; border: 1.5px dashed #96603a; box-sizing: border-box']];
     const status = stData.map(([name, items, v, fill]) => ({
-      name, items, value: f(v), pct: Math.round(v / 123460 * 100) + '%',
+      name, items, value: f(v), pct: (totalSar ? Math.round(v / totalSar * 100) : 0) + '%',
       seg: 'flex: ' + v + ' 1 0; border-radius: 6px; ' + fill,
       key: 'width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; ' + fill
     }));
-    const catData = [['Concrete & steel', 41200, '#477176'], ['Finishes', 33690, '#c08552'], ['MEP', 24310, '#5b7fa6'], ['Blocks', 12860, '#f5f5f2'], ['External', 11400, '#c9b27c']];
+    const catData = live ? live.catData : [['Concrete & steel', 41200, '#477176'], ['Finishes', 33690, '#c08552'], ['MEP', 24310, '#5b7fa6'], ['Blocks', 12860, '#f5f5f2'], ['External', 11400, '#c9b27c']];
     const cats = catData.map(([name, v, c]) => ({
       name, value: f(v),
       seg: 'flex: ' + v + ' 1 0; border-radius: 6px; box-sizing: border-box; border: 1px solid rgba(20,38,42,0.12); background: ' + c,
       dot: 'width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; box-sizing: border-box; border: 1px solid rgba(20,38,42,0.18); background: ' + c
     }));
-    const top = [['Ready-mix concrete C30', 'Site', 13020], ['Rebar Ø16', 'Structure', 10080], ['Aluminium windows', 'Finishes', 8740], ['Rebar Ø12', 'Structure', 6615], ['Porcelain floor tiles', 'Finishes', 5980]]
+    const top = (live ? live.top : [['Ready-mix concrete C30', 'Site', 13020], ['Rebar Ø16', 'Structure', 10080], ['Aluminium windows', 'Finishes', 8740], ['Rebar Ø12', 'Structure', 6615], ['Porcelain floor tiles', 'Finishes', 5980]])
       .map(([name, phase, v], i) => ({ n: i + 1, name, phase, value: f(v) }));
-    const longLead = [
+    const longLead = live ? live.longLead : [
       { name: 'Aluminium windows', lead: '8 weeks', needed: '06 Feb', orderBy: '12 Dec' },
       { name: 'Porcelain floor tiles', lead: '6 weeks', needed: '27 Jan', orderBy: '16 Dec' },
       { name: 'Split AC units', lead: '6 weeks', needed: '01 Mar', orderBy: '18 Jan' },
       { name: 'Interior doors', lead: '6 weeks', needed: '05 Mar', orderBy: '22 Jan' }
     ];
+    const info = {
+      projectName: live ? live.projectName : 'Al-Narjis Villa',
+      projectLine: live ? live.projectLine : 'Al-Narjis Villa · Client · A. Al-Harbi',
+      count: live ? live.count : 64,
+      shown: live ? live.count : 21,
+      totalLabel: f(totalSar)
+    };
     const isDark = !!state.dark;
     const theme = {
       dark: isDark,
@@ -109,16 +119,17 @@ function renderVals(state, setState) {
         knob: 'position: absolute; top: 3px; width: 27px; height: 27px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: left 0.2s ease; ' + (isDark ? 'left: 29px; background: #87a3a6; color: #080a0b' : 'left: 3px; background: #477176; color: #FFFFFF')
       }
     };
-    return { ...theme, groups, status, cats, top, longLead };
+    return { ...theme, ...info, groups, status, cats, top, longLead };
   }
 
-export default function ProcurementPage({ fontClass = '' }) {
+export default function ProcurementPage({ fontClass = '', live = null }) {
   const [state, setRaw] = useState(INITIAL_STATE);
   const setState = (patch) => setRaw((s) => ({ ...s, ...(typeof patch === 'function' ? patch(s) : patch) }));
   // Dark mode is the app-wide theme, shared with every other page.
   const [dark, setDark] = useTheme();
   const v = renderVals({ ...state, dark }, (patch) =>
-    patch && typeof patch === 'object' && 'dark' in patch ? setDark(patch.dark) : setState(patch)
+    patch && typeof patch === 'object' && 'dark' in patch ? setDark(patch.dark) : setState(patch),
+    live
   );
   return (
     <>
@@ -190,7 +201,7 @@ export default function ProcurementPage({ fontClass = '' }) {
               <input className="[border:none] [outline:none] bg-[transparent] [font:inherit] w-[100%]" placeholder="Search items, specs, suppliers…" aria-label="Search items" />
             </label>
             <button className="flex items-center gap-[8px] p-[10px_16px] [border:1.5px_solid_rgba(255,255,255,0.7)] rounded-[999px] bg-[rgba(255,255,255,0.92)] [font:inherit] [color:inherit] cursor-pointer min-h-[44px] bn-background-ffffffeb" type="button">
-              Al-Narjis Villa{' '}
+              {v.projectName}{' '}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M7 10l5 5 5-5" />
               </svg>
@@ -227,7 +238,7 @@ export default function ProcurementPage({ fontClass = '' }) {
                 AI-written · from the to-do list
               </span>
               <span className="text-[12px] text-[rgba(255,255,255,0.8)]">
-                Al-Narjis Villa · Client · A. Al-Harbi
+                {v.projectLine}
               </span>
               <span className="text-[rgba(255,255,255,0.8)]">
                 ·
@@ -255,7 +266,7 @@ export default function ProcurementPage({ fontClass = '' }) {
                     </span>
                   </span>
                   <span className="text-[12px] text-[#3A3F42] bn-color-3a3f42">
-                    64 items · SAR 123,460 total
+                    {v.count} items · SAR {v.totalLabel} total
                   </span>
                 </div>
                 <div className="flex gap-[3px] h-[28px]" role="img" aria-label="By value: delivered 35,955, ordered 10,982, to order 76,523">
@@ -295,7 +306,7 @@ export default function ProcurementPage({ fontClass = '' }) {
                   Items
                 </span>
                 <span className="min-w-[26px] h-[26px] p-[0_6px] box-border rounded-[999px] bg-[#1D3336] text-[#FFFFFF] flex items-center justify-center text-[12px] bn-background-1d3336">
-                  64
+                  {v.count}
                 </span>
                 <button className="bn-background-1d3336" type="button" style={{ "padding": "9px 18px", "border": "1.5px solid #1D3336", "borderRadius": "999px", "background": "#1D3336", "color": "#FFFFFF", "font": "inherit", "fontWeight": "600", "cursor": "pointer", "minHeight": "40px" }}>
                   All
@@ -449,7 +460,7 @@ export default function ProcurementPage({ fontClass = '' }) {
                     {' '}
                     <div className="flex flex-wrap items-center gap-[12px] p-[14px_16px] bg-[#e6eeee] [border-top:1.5px_solid_#d3d5d5] bn-background-e6eeee bn-any-d3d5d5 bn-any-e6eeee">
                       <span className="text-[#3A3F42] bn-color-3a3f42">
-                        Showing 21 of 64 items
+                        Showing {v.shown} of {v.count} items
                       </span>
                       <span className="[flex:1_1_auto]" />
                       <span className="flex items-center gap-[6px] text-[12px]">
@@ -457,7 +468,7 @@ export default function ProcurementPage({ fontClass = '' }) {
                         Pushes project over budget
                       </span>
                       <span className="font-semibold">
-                        Total SAR 123,460
+                        Total SAR {v.totalLabel}
                       </span>
                     </div>
                     {' '}
@@ -486,7 +497,7 @@ export default function ProcurementPage({ fontClass = '' }) {
                 </div>
                 <div className="flex items-baseline gap-[6px]">
                   <span className="[font-family:var(--bn-font-alexandria),_sans-serif] text-[32px] font-normal">
-                    123,460
+                    {v.totalLabel}
                   </span>
                   <span className="text-[12px] text-[#3F4649] bn-color-3f4649">
                     SAR

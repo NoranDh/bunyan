@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CardTitle } from "@/components/ui/card";
 import { SurfaceCard } from "@/components/shell/surface-card";
@@ -10,9 +9,18 @@ export type ReadinessItem = {
   targetId: string;
 };
 
-export function ReadinessCard({ items }: { items: ReadinessItem[] }) {
+type ReadinessCardProps = {
+  items: ReadinessItem[];
+  /** The engine accepted the details (no 422), so the project can be saved. */
+  canBuild: boolean;
+  building: boolean;
+  error?: string;
+  onBuild: () => void;
+};
+
+export function ReadinessCard({ items, canBuild, building, error, onBuild }: ReadinessCardProps) {
   const remaining = items.length;
-  const ready = remaining === 0;
+  const ready = remaining === 0 && canBuild;
 
   return (
     <SurfaceCard surface="highlight" className="gap-3 p-[22px]">
@@ -24,7 +32,7 @@ export function ReadinessCard({ items }: { items: ReadinessItem[] }) {
         Before Bunyan can build
       </CardTitle>
       <span className="-mt-1.5 text-[12px] text-white/84">
-        {ready
+        {remaining === 0
           ? "Everything needed is here"
           : `${remaining} ${remaining === 1 ? "thing" : "things"} still needed`}
       </span>
@@ -40,8 +48,8 @@ export function ReadinessCard({ items }: { items: ReadinessItem[] }) {
         </Button>
       ))}
       <Button
-        disabled={!ready}
-        {...(ready ? { nativeButton: false, render: <Link href="/dashboard" /> } : {})}
+        disabled={!ready || building}
+        onClick={onBuild}
         className={cn(
           "mt-1 h-auto min-h-12 rounded-full border-0 text-[14px] leading-[normal] font-semibold normal-nums disabled:opacity-100",
           ready
@@ -49,8 +57,19 @@ export function ReadinessCard({ items }: { items: ReadinessItem[] }) {
             : "bg-white/16 text-white/75"
         )}
       >
-        {ready ? "Build project" : `Build project · ${remaining} to go`}
+        {building
+          ? "Building project…"
+          : ready
+            ? "Build project"
+            : remaining
+              ? `Build project · ${remaining} to go`
+              : "Waiting for the estimate"}
       </Button>
+      {error ? (
+        <span role="alert" className="text-[12px] font-semibold text-white">
+          {error}
+        </span>
+      ) : null}
     </SurfaceCard>
   );
 }
